@@ -21,10 +21,13 @@ Screens.stand = { label:'In the stand',
       <div class="small muted" style="margin-top:16px">Wind (mph)</div><div class="chips" style="justify-content:center">${[0,5,10,15,20].map(w=>chip('wind',w,w)).join('')}</div>
       ${z.wind?`<div class="chips" style="justify-content:center;margin-top:6px">${chip('from','L','From left')}${chip('from','R','From right')}</div>`:''}
       ${stand&&stand.height?`<div style="margin-top:14px">${chip('angle',!z.angle,z.angle?`Using ${stand.height} ft stand angle`:`Add ${stand.height} ft stand angle`)}</div>`:''}
+      <button data-markshot style="margin-top:22px;width:100%;min-height:58px;background:var(--blaze,#e0662b);color:#fff;border:0;font-weight:700;font-size:18px">${ic('target',20)} Mark a shot</button>
+      ${(S.shots||[]).some(x=>x.status==='open')?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px;width:100%">Open recovery map</button></a>`:''}
       <p class="tiny muted" style="margin-top:22px">Based on your ${r.zeroYd}-yd zero. Confirm on paper before the season.</p></div>`;
   },
   bind(){
     const z=this.st;
+    $('[data-markshot]').onclick=()=>Screens.recover.mark(z.yd);
     $$('[data-step]').forEach(b=>b.onclick=()=>{ z.yd=Math.max(10,Math.min(600,z.yd+ +b.dataset.step)); go(); });
     $$('[data-sd]').forEach(b=>b.onclick=()=>{ const [k,v]=b.dataset.sd.split('|'); z[k]= k==='from'?v : k==='angle'?v==='true' : +v; go(); });
     try{ if (navigator.wakeLock && !UIx.wl) navigator.wakeLock.request('screen').then(w=>{ UIx.wl=w; w.addEventListener('release',()=>UIx.wl=null); }).catch(()=>{}); }catch(e){}

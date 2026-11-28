@@ -118,3 +118,5 @@ body.night .top{display:none}
 .thumbx{position:absolute;top:-8px;right:-8px;width:28px;min-height:28px;height:28px;padding:0;border-radius:50%;background:var(--ox);color:#fff;border:2px solid var(--panel);font-size:18px;line-height:1}
 .filebtn{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;font-weight:600}
 .callout{background:color-mix(in srgb,var(--brassbg) 16%,var(--panel));border-left:4px solid var(--brassbg);padding:10px 12px;border-radius:8px}
+
+.warnc{color:var(--ox);font-weight:600}

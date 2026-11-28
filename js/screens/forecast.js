@@ -36,6 +36,7 @@ Screens.forecast = { label:'Forecast',
         <svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true">${Draw.moon(d.day.moon.fraction,d.day.moon.phase,10)}</svg>
         <span class="wk-l"><span><b>${label}</b>${top?' <span class="badge" style="background:var(--brassbg);color:var(--ink);display:inline-block">Best day</span>':''}</span>
           <span class="tiny muted">${new Date(d.d0).toLocaleDateString([], {month:'short',day:'numeric'})} ${d.am||d.pm?` · best sits ${[sit(d.am),sit(d.pm)].filter(Boolean).join(', ')}`:''}</span>
+          ${(()=>{ const w=d.pm&&(!d.am||d.pm.s>=d.am.s)?d.pm:d.am; const p=w&&Planner.pick(w.start+HOUR); return p?`<span class="tiny">${ic('tree',13)} ${p.best?`Sit <b>${esc(p.best.st.name)}</b> (${p.lab} wind)`:`No stand fits ${p.lab} wind`}</span>`:''; })()}
           ${d.good.length||d.watch.length?`<span class="tiny">${d.good.length?`<span style="color:var(--green2)">Good ${esc(d.good.slice(0,3).join(', '))}</span>`:''}${d.good.length&&d.watch.length?' · ':''}${d.watch.length?`<span style="color:var(--ox)">Watch ${esc(d.watch.join(', '))}</span>`:''}</span>`:''}</span>
         <span class="wk-s"><span class="wk-bar"><i style="width:${s}%;background:${top?'var(--brassbg)':'var(--green2)'}"></i></span><b>${d.best?s:'—'}</b></span></button>`; }).join('');
     const note = st==='live'||st==='cached' ? 'Weather forecasts get less certain after about 3 days, so re-check later in the week.' : 'Live weather isn\'t loaded, so days are ranked on sun, moon and solunar only, using the conditions you entered.';

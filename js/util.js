@@ -51,7 +51,7 @@ function defaults(){
   return {v:2, updated:0, onboarded:false, tours:{}, species:'deer', legalMin:CONFIG.legalLightMin, location:{...CONFIG.defaultLocation},
     env:{tempF:55, altFt:300, windMph:10, windClock:3, inclineDeg:0, step:25, max:400, mag:9, viewYd:200},
     manualWx:{temp:50, wind:6, dir:'N', trend:'steady', vsYesterday:'same', rain:'none'},
-    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], offlineAreas:[], mapStyle:'sat', lastBackup:0, backupSnooze:0,
+    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], offlineAreas:[], shots:[], mapStyle:'sat', lastBackup:0, backupSnooze:0,
     activeRifleId:rid,
     rifles:[{id:rid, name:'Sample deer rifle', caliber:'.308 Win', sightIn:1.5, clickUnit:'MOA', clickValue:.25, zeroYd:100, twist:'1:10',
       notes:'Sample — tap Edit and enter your own rifle.', zeroLoadId:a, activeLoadId:a,
@@ -74,7 +74,7 @@ function migrate(o){ let v=+o.schema||1; if (v>=SCHEMA) return o;
 const arr = a => Array.isArray(a) ? a.filter(x=>x && typeof x==='object') : [];
 function upgrade(o){ o=migrate(o||{}); const d=defaults();
   const s={...d,...o,schema:Math.max(SCHEMA,+o.schema||0),env:{...d.env,...(o.env||{})},manualWx:{...d.manualWx,...(o.manualWx||{})},location:{...d.location,...(o.location||{})},
-    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log),offlineAreas:arr(o.offlineAreas)};
+    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log),offlineAreas:arr(o.offlineAreas),shots:arr(o.shots).map(x=>({...x,trail:arr(x.trail)})).filter(x=>Array.isArray(x.at)&&Array.isArray(x.from))};
   // Repair rifles and loads so a missing piece can never crash a screen. Unknown fields are kept as-is.
   s.rifles=arr(o.rifles).map(r=>{ const loads=arr(r.loads).map(l=>({name:'Unnamed load',kind:'Factory',model:'G1',...l,id:l.id||uid()}));
     if (!loads.length) loads.push({id:uid(),name:'New load',kind:'Factory',model:'G1',grains:'',bc:'',mv:''});

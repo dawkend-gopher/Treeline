@@ -43,6 +43,7 @@ Screens.journal = { label:'Journal',
     const all=[...S.log].sort((a,b)=>b.t-a.t), L=UIx.jFilter==='harvest'?all.filter(e=>e.harvest):all;
     const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length;
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
+      ${(S.shots||[]).length?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px">${ic('target',18)} Shots and recovery (${S.shots.length})</button></a>`:''}
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>
       ${this.patterns() || `<p class="small muted">${all.length<3?'Log three sits and Treeline starts showing which winds, stands and conditions produce for you.':'Patterns show up once your sits differ in wind, stand, barometer or time of day.'}</p>`}
       ${all.length?`<div class="row between" style="margin:6px 0 10px"><div class="seg"><button class="${UIx.jFilter!=='harvest'?'on':''}" data-jf="all">All sits</button><button class="${UIx.jFilter==='harvest'?'on':''}" data-jf="harvest">Harvests</button></div><button class="ghost" data-csv>${ic('down',18)} Spreadsheet</button></div>`:''}
@@ -58,14 +59,15 @@ Screens.journal = { label:'Journal',
 
   /* ---------- Add or edit a sit ---------- */
   edit(old){
+    const isNew=!old||!old.id;
     const e=old?JSON.parse(JSON.stringify(old)):{photos:[],bucks:0,does:0,other:0,hours:3,h:{}}; e.h=e.h||{}; e.photos=e.photos||[];
-    if (old && !old.bucks && !old.does && !old.other && old.seen) e.other=old.seen;      // sits logged before buck/doe counts
+    if (!isNew && !old.bucks && !old.does && !old.other && old.seen) e.other=old.seen;      // sits logged before buck/doe counts
     const dt=new Date(old?old.t:Date.now()); dt.setMinutes(dt.getMinutes()-dt.getTimezoneOffset()); const local=dt.toISOString().slice(0,16);
     const r=rifle(), l=curLoad(), gun=e.h.gun||`${r.name}${l?' · '+l.name:''}`, added=[];
     const num=(id,label,v,step=1)=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" step="${step}" min="0" value="${esc(v??'')}"></div>`;
-    const box=openSheet(`<div class="hd"><h2>${old?'Edit sit':'Log a sit'}</h2><button class="ghost" data-x>Close</button></div>
+    const box=openSheet(`<div class="hd"><h2>${isNew?(e.harvest?'Log your harvest':'Log a sit'):'Edit sit'}</h2><button class="ghost" data-x>Close</button></div>
       <label for="lg_t">When you started</label><input id="lg_t" type="datetime-local" value="${local}">
-      <label for="lg_s">Stand</label><select id="lg_s"><option value="">${esc(S.location.name)}</option>${S.stands.map(st=>`<option value="${st.id}" ${st.id===(old?e.standId:S.activeStandId)?'selected':''}>${esc(st.name)}</option>`).join('')}</select>
+      <label for="lg_s">Stand</label><select id="lg_s"><option value="">${esc(S.location.name)}</option>${S.stands.map(st=>`<option value="${st.id}" ${st.id===(old&&old.standId!==undefined?e.standId:S.activeStandId)?'selected':''}>${esc(st.name)}</option>`).join('')}</select>
       <div class="f2">${num('lg_h','Hours sat',e.hours,.5)}${num('lg_b','Bucks seen',e.bucks)}${num('lg_d','Does seen',e.does)}${num('lg_o','Other / not sure',e.other)}</div>
       <label style="margin-top:12px"><input type="checkbox" id="lg_k" style="width:22px;min-height:22px" ${e.harvest?'checked':''}> I harvested an animal</label>
       <div id="lg_hv" ${e.harvest?'':'hidden'}><div class="f2">
@@ -76,7 +78,7 @@ Screens.journal = { label:'Journal',
       <label class="filebtn">${ic('camera',18)} Add photos<input type="file" accept="image/*" multiple id="lg_f" hidden></label>
       <label for="lg_no">Notes</label><textarea id="lg_no" placeholder="Two does came in from the creek at 6:50">${esc(e.notes||'')}</textarea>
       <p class="tiny muted">Wind, temperature, barometer, moon and hunt score are filled in automatically from the forecast for that time.</p>
-      <button class="pri wide" data-savelog>${old?'Save changes':'Save sit'}</button>`);
+      <button class="pri wide" data-savelog>${isNew?'Save sit':'Save changes'}</button>`);
     Photos.fill(box);
     const v=id=>box.querySelector('#'+id).value;
     box.querySelector('#lg_k').onchange=ev=>{ box.querySelector('#lg_hv').hidden=!ev.target.checked; };
@@ -93,10 +95,10 @@ Screens.journal = { label:'Journal',
       rec.seen=rec.bucks+rec.does+rec.other;
       rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g')}:{};
       // Conditions are re-read only if the time or stand changed (so edits don't overwrite them with today's forecast).
-      if (!old || old.t!==t || (old.standId||'')!==(sid||'')) Object.assign(rec, this.snapshot(t,sid));
-      if (!old) rec.id=uid();
-      S.log = old ? S.log.map(x=>x.id===old.id?rec:x) : S.log.concat(rec);
-      Store.save(); box.remove(); toast(old?'Sit updated':'Sit logged'); go(); };
+      if (isNew || old.t!==t || (old.standId||'')!==(sid||'')) Object.assign(rec, this.snapshot(t,sid));
+      if (isNew) rec.id=uid();
+      S.log = isNew ? S.log.concat(rec) : S.log.map(x=>x.id===old.id?rec:x);
+      Store.save(); box.remove(); toast(isNew?'Sit logged':'Sit updated'); go(); };
   },
   big(id){ Photos.url(id).then(u=>{ if (!u) return; openSheet(`<div class="hd"><h2>Photo</h2><button class="ghost" data-x>Close</button></div><img src="${u}" alt="Photo from this sit" style="width:100%;border-radius:12px">`); }); },
 

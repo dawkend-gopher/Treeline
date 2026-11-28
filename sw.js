@@ -1,7 +1,7 @@
 /* Treeline offline helper. Bump VERSION whenever you upload a new index.html. */
 const CH = /\/dev\/$/.test(self.registration.scope) ? 'dev-' : 'live-';   // the preview copy keeps separate caches
-const VERSION = CH + 'treeline-d6';
-const SHELL = ['./', './index.html', './css/app.css', './js/config.js', './js/core.js', './js/util.js', './js/data.js', './js/draw.js', './js/offline.js', './js/photos.js', './js/ui.js', './js/screens/_shared.js', './js/screens/forecast.js', './js/screens/locker.js', './js/screens/range.js', './js/screens/zero.js', './js/screens/stands.js', './js/screens/journal.js', './js/screens/stand.js', './js/screens/setup.js', './js/main.js',
+const VERSION = CH + 'treeline-d7';
+const SHELL = ['./', './index.html', './css/app.css', './js/config.js', './js/core.js', './js/util.js', './js/data.js', './js/draw.js', './js/offline.js', './js/photos.js', './js/rangelog.js', './js/ui.js', './js/screens/_shared.js', './js/screens/forecast.js', './js/screens/locker.js', './js/screens/range.js', './js/screens/zero.js', './js/screens/stands.js', './js/screens/journal.js', './js/screens/stand.js', './js/screens/setup.js', './js/screens/recover.js', './js/main.js',
   './ammo.json', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];

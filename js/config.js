@@ -23,15 +23,11 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.7',
+  version: '1.8',
   notes: [
-    'Offline maps: switch the Stands map to USGS aerial or USGS topo and tap "Save this area offline" to use it with no signal.',
-    'Scent cones for any hour: slide "Scent at" on the map to see where your scent drifts later today or tomorrow. Pins turn green or red for good or wrong wind.',
-    'Journal: bucks and does counted separately, harvest details, photos, editing, a hunt-score check, and a spreadsheet export. Downloaded backups now include your photos.',
-    'Send feedback from Setup.',
-    'New on the Forecast tab: "This week" ranks the next 7 days by their best sit, with the best morning and evening times. The best day gets a ★.',
-    'Your data is now protected during updates: Treeline keeps automatic daily snapshots and will never overwrite data it can\'t read.',
-    'Range card: G7 BCs, reticle hash-mark holdovers, and a range card you can save as a picture.'
+    'Sit planner: the Forecast and This week list now name the stand to sit, based on the forecast wind and how each stand has produced for you in that wind.',
+    'Range sessions (Range card tab): log where your groups really hit and Treeline finds your true velocity from all of them, with a chart of predicted vs. actual.',
+    'Mark a shot (In the stand screen): save the spot the animal stood, then use the recovery map to walk to it with GPS and mark blood or sign along the trail. "Found it" logs the harvest.'
   ]
 };
 
@@ -106,6 +102,8 @@ const CONFIG = {
 
 /* Help tips: the "?" buttons. Edit the words freely. pic = which drawing to show. */
 const TIPS = {
+  groups:{t:'Range sessions', b:'Shoot a group at a known distance and measure how far its center landed above or below your aim. Log a few at different distances (200, 300, 400 yd are ideal). Treeline finds the velocity that makes its predictions match all of them, which is more reliable than truing from a single shot. If you dialed elevation for a group, enter the clicks so they can be accounted for.'},
+  shotmark:{t:'Marking a shot', b:'Right after the shot, while you still have the spot fixed: face where the animal stood, tap "Use phone compass" (or pick a direction), enter the distance from your rangefinder or best guess, and save. Treeline puts a pin where the animal was, so you can walk to it later even in thick cover or after dark. Add blood or sign along the way to build a trail on the map.'},
   score:{t:'Hunt score',b:'A 0–100 blend of light, solunar timing, barometer, wind, temperature trend and rain, weighted for the animal you picked. It comes from common hunting wisdom, not lab science.'},
   solunar:{t:'Solunar periods',b:'John Alden Knight\'s 1926 theory: animals move more when the moon is overhead or underfoot (major periods, about 2 hours) and when it rises or sets (minor, about 1 hour). The evidence is mixed, but a period that lands on dawn or dusk is worth planning around.',pic:'dial'},
   legal:{t:'Legal shooting light',b:'Most states allow shooting from about 30 minutes before sunrise to 30 minutes after sunset, but rules differ by state and species. Set yours in Setup and check your state\'s regulations.'},

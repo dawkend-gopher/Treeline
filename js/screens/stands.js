@@ -1,6 +1,10 @@
 /* ===== Stands ===== */
 Screens.stands = { label:'Stands',
   windNow(){ const w=Weather.at(Date.now()); return {dir:w.dir, mph:w.wind, src:w.src}; },
+  // The hour the map's scent cones show: now, or up to 48 hours ahead.
+  windTime(){ const h=+UIx.windH||0; return h ? Math.floor(Date.now()/HOUR+h)*HOUR+HOUR/2 : Date.now(); },
+  windLabel(){ const t=this.windTime(), w=Weather.at(t), when=(+UIx.windH||0)===0?'Now':`${new Date(t).toLocaleDateString([], {weekday:'short'})} ${fmtH(t-HOUR/2)}`;
+    return `${when}: ${w.dir!=null?`${Math.round(w.wind)} mph from ${compass(w.dir)}`:'wind unknown'}`; },
   render(){
     const w=this.windNow();
     const view = ON_CLAUDE ? 'list' : (UIx.standView||'map');
@@ -12,17 +16,54 @@ Screens.stands = { label:'Stands',
   mapHTML(){
     return `<div id="mapcard"><div class="toolbar"><div class="seg">${Object.entries(CONFIG.maps).map(([k,v])=>`<button class="${S.mapStyle===k?'on':''}" data-ms="${k}">${esc(v.label)}</button>`).join('')}</div></div>
       <div class="mapbox"><div id="map"></div><svg class="cross" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v9M15 18v9M3 15h9M18 15h9" stroke="#d8b46a" stroke-width="2.5" stroke-linecap="round"/><path d="M15 3v9M15 18v9M3 15h9M18 15h9" stroke="#000" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" style="mix-blend-mode:multiply"/></svg></div>
+      <div class="windbar"><label for="windh" class="small"><b>${ic('wind',16)} Scent at</b> <span id="windlab">${esc(this.windLabel())}</span></label>
+        <input type="range" id="windh" min="0" max="48" step="1" value="${+UIx.windH||0}" aria-label="Hours from now for the wind and scent cones"></div>
       <div class="toolbar"><button data-locate>${ic('pin',18)} Locate me</button><button class="${UIx.measure?'on':''}" data-measure>${ic('arc',18)} ${UIx.measure?'Measuring':'Measure'}</button><button class="brass" data-addcenter>${ic('plus',18)} Add stand at crosshair</button></div>
+      <div class="toolbar">${CONFIG.maps[S.mapStyle]&&CONFIG.maps[S.mapStyle].offline?`<button data-offsave>${ic('down',18)} Save this area offline</button>`:`<span class="tiny muted" style="align-self:center">To use the map with no signal, switch to a USGS map and save your area.</span>`}
+        ${(S.offlineAreas||[]).length?`<button class="ghost" data-offlist>Saved areas (${S.offlineAreas.length})</button>`:''}</div>
       <div id="mappanel"></div></div>`;
+  },
+  // ---------- offline areas ----------
+  offSave(){
+    const m=MapKit.map; if (!m){ toast('The map is still loading'); return; }
+    if (OfflineMaps.busy){ toast('A download is already running'); return; }
+    const bb=m.getBounds(), b=[bb.getSouth(),bb.getWest(),bb.getNorth(),bb.getEast()], {z0,z1}=OfflineMaps.zooms(m.getZoom()), n=OfflineMaps.count(b,z0,z1), max=CONFIG.offlineMaxTiles;
+    const style=S.mapStyle, near=S.stands.find(st=>st.lat&&st.lat>=b[0]&&st.lat<=b[2]&&st.lon>=b[1]&&st.lon<=b[3]);
+    const box=openSheet(`<div class="hd"><h2>Save this area</h2><button class="ghost" data-x>Close</button></div>
+      <p class="small">Saves the <b>${esc(CONFIG.maps[style].label)}</b> map for what's on screen now, from zoomed-out down to close-up, so it works in the woods with no signal.</p>
+      ${n>max?`<div class="warn small">That's ${n.toLocaleString()} map squares, more than the ${max.toLocaleString()} limit. Zoom in closer to your property and try again.</div>`:
+      `<label for="off_n">Name</label><input id="off_n" value="${esc(near?near.name+' area':S.location.name)}">
+       <p class="small muted">${n.toLocaleString()} map squares, about ${OfflineMaps.mb(n*25600)}. Best done on Wi-Fi.</p>
+       <div id="off_prog" class="small" style="min-height:1.4em"></div>
+       <div class="row"><button class="pri" data-offgo>Download</button><button class="ghost" data-offstop hidden>Stop</button></div>`}
+      <p class="tiny muted" style="margin-top:12px">Only the USGS maps can be saved. Satellite, Topo and Street come from providers whose terms don't allow downloading areas ahead of time, though Treeline still keeps what you've recently looked at.</p>`);
+    const go_=box.querySelector('[data-offgo]'); if (!go_) return;
+    const prog=box.querySelector('#off_prog'), stop=box.querySelector('[data-offstop]');
+    stop.onclick=()=>{ if (OfflineMaps.busy) OfflineMaps.busy.stop=true; };
+    go_.onclick=async()=>{ go_.disabled=true; stop.hidden=false;
+      const area={id:uid(), name:box.querySelector('#off_n').value||'Saved area', style, b, z0, z1};
+      try{ const r=await OfflineMaps.save(area, j=>{ prog.textContent=`Saving… ${Math.round(j.done/j.total*100)}% (${OfflineMaps.mb(j.bytes)})`; });
+        if (r.stopped){ prog.textContent='Stopped. Nothing was added to your saved areas.'; go_.disabled=false; stop.hidden=true; return; }
+        box.remove(); toast(`Saved ${area.name}${r.failed?` (${r.failed} squares missing; save again to fill them in)`:''}`); go(); }
+      catch(e){ prog.textContent=e.message; go_.disabled=false; stop.hidden=true; } };
+  },
+  offList(){
+    const box=openSheet(`<div class="hd"><h2>Saved map areas</h2><button class="ghost" data-x>Close</button></div>
+      ${(S.offlineAreas||[]).map(a=>`<div class="card"><div class="hd"><div><h3>${esc(a.name)}</h3><div class="tiny muted">${esc((CONFIG.maps[a.style]||{}).label||a.style)} · ${OfflineMaps.mb(a.bytes)} · saved ${new Date(a.at).toLocaleDateString()}</div></div></div>
+        <div class="row" style="margin-top:8px"><button data-offshow="${a.id}">${ic('map',18)} Show</button><button class="ghost" data-offdel="${a.id}">Delete</button></div></div>`).join('')}
+      <p class="tiny muted">Map pictures are a few years old, so refresh a saved area now and then by deleting and saving it again.</p>`);
+    box.addEventListener('click',async e=>{ const sh=e.target.closest('[data-offshow]'), dl=e.target.closest('[data-offdel]');
+      if (sh){ const a=S.offlineAreas.find(x=>x.id===sh.dataset.offshow); S.mapStyle=a.style; UIx.mapView={lat:(a.b[0]+a.b[2])/2,lon:(a.b[1]+a.b[3])/2,z:Math.min(16,a.z0+3)}; Store.save(); box.remove(); go(); }
+      if (dl){ if (!dl.dataset.sure){ dl.dataset.sure=1; dl.textContent='Tap again to delete'; return; } dl.textContent='Deleting…'; await OfflineMaps.remove(dl.dataset.offdel); box.remove(); toast('Saved area deleted'); go(); } });
   },
   panel(){ const el=$('#mappanel'); if (!el) return; let h='';
     if (UIx.measure){ h = UIx.mB ? (()=>{ const yd=Math.round(Geo.yards(UIx.mA,UIx.mB)); return `<div class="card"><div class="big">${yd} yd</div><div class="row" style="margin-top:10px"><button class="brass" data-sendyd="${yd}">${ic('scope',18)} Use in the stand</button><button class="ghost" data-mclear>Measure again</button></div></div>`; })()
         : `<div class="card small">${UIx.mA?'Now tap the spot you want to measure to.':'Tap a stand pin (or any spot) to start measuring.'}</div>`; }
     else if (UIx.me){ h+=`<div class="card"><div class="small">You're here (accurate to about ${Math.round(UIx.me.acc*1.09361)} yd).</div><button class="brass" style="margin-top:10px" data-addme>${ic('plus',18)} Drop a stand where I'm standing</button></div>`; }
     const st=S.stands.find(x=>x.id===UIx.selStand);
-    if (st && !UIx.measure){ const w=Weather.at(Date.now()), good=w.dir!=null&&(st.goodWinds||[]).includes(compass(w.dir));
-      h+=`<div class="card"><div class="hd"><div><h2>${esc(st.name)}</h2><div class="small muted">${st.height?st.height+' ft up · ':''}good winds ${(st.goodWinds||[]).join(', ')||'not set'}</div></div>${w.dir!=null?`<span class="badge" style="${good?'':'background:var(--ox);color:#fff'}">${good?'Good wind now':'Wrong wind now'}</span>`:''}</div>
-        ${w.dir!=null?`<p class="small" style="margin:8px 0 0">Wind ${Math.round(w.wind)} mph from ${compass(w.dir)}. The red cone shows where your scent is drifting.</p>`:''}
+    if (st && !UIx.measure){ const w=Weather.at(this.windTime()), later=(+UIx.windH||0)>0, good=w.dir!=null&&(st.goodWinds||[]).includes(compass(w.dir));
+      h+=`<div class="card"><div class="hd"><div><h2>${esc(st.name)}</h2><div class="small muted">${st.height?st.height+' ft up · ':''}good winds ${(st.goodWinds||[]).join(', ')||'not set'}</div></div>${w.dir!=null?`<span class="badge" style="${good?'':'background:var(--ox);color:#fff'}">${good?(later?'Good wind then':'Good wind now'):(later?'Wrong wind then':'Wrong wind now')}</span>`:''}</div>
+        ${w.dir!=null?`<p class="small" style="margin:8px 0 0">${later?'Forecast for '+esc(this.windLabel().split(':')[0])+': w':'W'}ind ${Math.round(w.wind)} mph from ${compass(w.dir)}. The red cone shows where your scent will drift${w.wind<4?'. Light wind swirls, so it could go anywhere in the wide cone':''}.</p>`:''}
         <div class="row" style="margin-top:10px"><button data-fcst="${st.id}">${ic('sun',18)} Forecast here</button><button data-edits="${st.id}">${ic('edit',18)} Edit</button></div></div>`; }
     if (!h && !S.stands.length) h=`<div class="card small">Press and hold on the map, or line up the crosshair and tap <b>Add stand at crosshair</b>.</div>`;
     el.innerHTML=h; this.bindPanel(); },
@@ -77,6 +118,9 @@ Screens.stands = { label:'Stands',
       navigator.geolocation.getCurrentPosition(p=>{ UIx.me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}; lo.lastChild.textContent=' Locate me';
         if (MapKit.map) MapKit.map.setView([UIx.me.lat,UIx.me.lon],Math.max(MapKit.map.getZoom(),17)); MapKit.draw(); this.panel(); },
         ()=>{ lo.lastChild.textContent=' Locate me'; toast('Location was blocked. Allow it in Chrome\'s site settings.'); },{enableHighAccuracy:true,timeout:15000}); };
+    const os=$('[data-offsave]'); if (os) os.onclick=()=>this.offSave();
+    const ol=$('[data-offlist]'); if (ol) ol.onclick=()=>this.offList();
+    const wh=$('#windh'); if (wh) wh.oninput=()=>{ UIx.windH=+wh.value; $('#windlab').textContent=this.windLabel(); MapKit.draw(); this.panel(); };
     if ($('#map')){ MapKit.mount(); this.panel(); }
   }
 };

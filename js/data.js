@@ -140,11 +140,13 @@ const Backup = {
   daysSince(){ return S.lastBackup ? Math.floor((Date.now()-S.lastBackup)/DAY) : null; },
   due(){ if (ON_CLAUDE || Store.mode==='cloud' || !this.hasData() || (S.backupSnooze||0)>Date.now()) return false;
     return !S.lastBackup || Date.now()-S.lastBackup > this.EVERY_DAYS*DAY; },
-  download(){
-    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));
+  async download(){
+    let photos={}; try{ photos=await Photos.exportAll(); }catch(e){}
+    const data=Object.keys(photos).length?{...S,_photos:photos}:S;
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
     a.download=`treeline-backup-${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click();
     setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500);
-    S.lastBackup=Date.now(); Store.save(); toast('Backup saved to Downloads'); },
+    S.lastBackup=Date.now(); Store.save(); toast(Object.keys(photos).length?`Backup saved to Downloads (with ${Object.keys(photos).length} photos)`:'Backup saved to Downloads'); },
   // A safety copy is kept before anything that replaces your data, so it can be undone.
   keepSafety(why){ try{ localStorage.setItem(KEYP+'prev', JSON.stringify({why, at:Date.now(), data:S})); }catch(e){} },
   safety(){ try{ return JSON.parse(localStorage.getItem(KEYP+'prev')||'null'); }catch(e){ return null; } },
@@ -190,4 +192,18 @@ const Rescue = {
     $$('[data-rs-snap]').forEach(b=>b.onclick=()=>{ const s=snaps[+b.dataset.rsSnap]; try{ localStorage.setItem(Store.KEY, JSON.stringify(s.data)); location.reload(); }catch(e){ toast('Couldn\'t restore that snapshot'); } });
     const f=$('[data-rs-fresh]'); if (f) f.onclick=()=>{ if (f.dataset.sure){ try{ localStorage.removeItem(Store.KEY); }catch(e){} location.reload(); } else { f.dataset.sure=1; f.textContent='Tap again to start fresh'; } };
   }
+};
+
+/* ---------- 11. FEEDBACK: a prefilled message for testers (no personal data included) ---------- */
+const Feedback = {
+  details(){ return [`Treeline ${RELEASE.version}${CHANNEL==='dev'?' (preview)':''}, data format ${SCHEMA}`,
+    `Phone/browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, ${matchMedia('(display-mode: standalone)').matches?'installed app':'in browser'}`,
+    `Weather: ${Weather.status}, saving: ${Store.mode}`, `Counts: ${S.rifles.length} rifle(s), ${S.stands.length} stand(s), ${S.log.length} sit(s), ${(S.offlineAreas||[]).length} saved map area(s)`].join('\n'); },
+  async send(kind, text){
+    const subject=`Treeline ${kind==='bug'?'problem':'idea'} (${RELEASE.version})`;
+    const body=`${(text||'').trim()||(kind==='bug'?'What happened:\n\nWhat I expected:\n':'My idea:\n')}\n\n---\n${this.details()}`;
+    if (CONFIG.feedbackEmail){ location.href=`mailto:${encodeURIComponent(CONFIG.feedbackEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; return; }
+    try{ if (navigator.share){ await navigator.share({title:subject, text:`${subject}\n\n${body}`}); return; } }catch(e){ if (e && e.name==='AbortError') return; }
+    try{ await navigator.clipboard.writeText(`${subject}\n\n${body}`); toast('Copied. Paste it into a text or email to the person who sent you Treeline.'); }
+    catch(e){ openSheet(`<div class="hd"><h2>Your message</h2><button class="ghost" data-x>Close</button></div><p class="small">Copy this and send it by text or email:</p><textarea readonly style="min-height:220px">${esc(subject+'\n\n'+body)}</textarea>`); } }
 };

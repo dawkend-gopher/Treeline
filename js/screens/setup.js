@@ -15,6 +15,9 @@ Screens.setup = { label:'Setup',
         ${UIx.installEvt?`<button class="brass" data-install>Install app</button>`:`<p class="small muted">In Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> (or <b>Install app</b>). If it's already installed, you're set.</p>`}</div>`}
       <div class="card"><h3>${ic('arc')} Ballistics</h3>
         <label style="justify-content:space-between">Use the G7 BC when a load has one ${q('g7')}<input type="checkbox" data-g7 ${S.useG7!==false?'checked':''} style="width:26px;min-height:26px;flex:none"></label></div>
+      <div class="card"><h3>${ic('chat')} Send feedback</h3><p class="small muted" style="margin:4px 0 10px">Found a bug or have an idea? This opens a message with your app version and phone details already filled in. Your rifles, stands and journal are not included.</p>
+        <textarea id="fb_t" placeholder="What happened, or what would you like to see?"></textarea>
+        <div class="row" style="margin-top:10px"><button class="brass" data-fb="bug">Report a problem</button><button data-fb="idea">Suggest an idea</button></div></div>
       <div class="card"><h3>${ic('check')} Help</h3><div class="row"><button data-tours>Replay the guided tours</button><button data-wiz>Run first-time setup again</button></div></div>
       <div class="card" id="datacard"><h3>${ic('gear')} Your data</h3>
         <p class="small">${Store.mode==='cloud'?'Your rifles and settings save to your Claude account and follow you to any device where you open this page.':'Your rifles, stands and journal are saved on this phone only.'}</p>
@@ -48,12 +51,13 @@ Screens.setup = { label:'Setup',
       if (Snapshots.restore(+b.dataset.snap)){ toast('Restored. A safety copy of your current data was kept.'); go(); } });
     const dc=$('[data-devcopy]'); if (dc) dc.onclick=()=>{ try{ const o=JSON.parse(localStorage.getItem('treeline.v1')||'null'); if (!o) throw 0;
       Backup.keepSafety('copy from real app'); S=upgrade(o); S.onboarded=true; Store.save(); toast('Copied. Your real data was not changed.'); go(); }catch(e){ toast('No real-app data found on this phone'); } };
+    $$('[data-fb]').forEach(b=>b.onclick=()=>Feedback.send(b.dataset.fb, $('#fb_t').value));
     $('[data-g7]').onchange=e=>{ S.useG7=e.target.checked; Store.save(); toast(S.useG7?'Using G7 when available':'Using G1 only'); };
     $('[data-tours]').onclick=()=>{ S.tours={}; Store.save(); toast('Tours will play as you open each tab'); };
     $('[data-wiz]').onclick=()=>Wizard.open();
     const ins=$('[data-install]'); if (ins) ins.onclick=async()=>{ const e=UIx.installEvt; UIx.installEvt=null; try{ e.prompt(); await e.userChoice; }catch(_){} go(); };
-    const dl=$('[data-dlfile]'); if (dl) dl.onclick=()=>{ Backup.download(); go(); };
-    const fi=$('#s_file'); if (fi) fi.onchange=async()=>{ try{ const o=JSON.parse(await fi.files[0].text()); if (!o.rifles||!o.rifles.length) throw 0; if ((+o.schema||1)>SCHEMA){ toast('That backup is from a newer Treeline. Reload the app first.'); return; } Backup.keepSafety('restore'); S=upgrade(o); S.onboarded=true; Store.save(); toast('Restored. A safety copy of your old data was kept.'); go(); }catch(e){ toast('That file isn\'t a Treeline backup'); } };
+    const dl=$('[data-dlfile]'); if (dl) dl.onclick=()=>{ Backup.download().then(go); };
+    const fi=$('#s_file'); if (fi) fi.onchange=async()=>{ try{ const o=JSON.parse(await fi.files[0].text()); if (!o.rifles||!o.rifles.length) throw 0; if ((+o.schema||1)>SCHEMA){ toast('That backup is from a newer Treeline. Reload the app first.'); return; } Backup.keepSafety('restore'); const ph=o._photos; delete o._photos; S=upgrade(o); S.onboarded=true; Store.save(); const n=ph?await Photos.importAll(ph):0; toast(`Restored${n?` with ${n} photos`:''}. A safety copy of your old data was kept.`); go(); }catch(e){ toast('That file isn\'t a Treeline backup'); } };
     $('[data-copy]').onclick=async()=>{ const txt=JSON.stringify(S); $('#s_backup').value=txt;
       try{ await navigator.clipboard.writeText(txt); S.lastBackup=Date.now(); Store.save(); toast('Backup copied'); }catch(e){ $('#s_backup').select(); toast('Select the text and copy it'); } };
     $('[data-restore]').onclick=e=>{ const b=e.currentTarget; try{ const o=JSON.parse($('#s_backup').value); if (!o.rifles||!o.rifles.length) throw 0; if ((+o.schema||1)>SCHEMA){ toast('That backup is from a newer Treeline. Reload the app first.'); return; }

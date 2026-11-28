@@ -14,3 +14,9 @@ f# Treeline
 - If saved data can't be read, or the app crashes on start, testers get a "Your data is safe" screen. Saving pauses, and they can download their data or go back to a snapshot. Nothing gets overwritten.
 - Everything is stored with a format number (`SCHEMA` in js/util.js). If you change how data is stored, add a step to `MIGRATIONS` there.
 - Bump `RELEASE.version` in js/config.js and write a note. Testers see it once, along with a reminder that their data is still there.
+
+## Tester feedback
+In js/config.js, put your email in `feedbackEmail: ''`. The Setup → Send feedback button then opens an email to you, with the app version and phone details filled in. If it's left empty, the button opens the phone's share menu so testers can text the message to you.
+
+## Offline maps
+Only the USGS map styles can be saved for offline use. OpenStreetMap's and Esri's terms forbid downloading areas ahead of time, so those maps only keep what you've recently viewed. `offlineMaxTiles` in js/config.js caps the size of one saved area.

@@ -1,0 +1,44 @@
+/* ===== Offline maps =====
+   Saves the USGS map squares for a chosen area so the map works with no signal.
+   Only map styles marked offline:true in CONFIG.maps can be saved (their terms allow it).
+   Saved squares live in the 'offline-tiles' cache; the list of areas lives in S.offlineAreas. */
+const OfflineMaps = {
+  CACHE: 'offline-tiles',
+  busy: null,                      // {done,total,failed,stop} while a download runs
+  // Map square numbers for a latitude/longitude at zoom z (standard web-map tiling).
+  tx: (lon,z) => Math.floor((lon+180)/360*2**z),
+  ty: (lat,z) => { const r=lat*DEG; return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z); },
+  zooms(z){ return {z0:Math.max(10,Math.min(z,16)-3), z1:16}; },
+  tiles(b,z0,z1){ const out=[];
+    for (let z=z0; z<=z1; z++){ const x0=this.tx(b[1],z), x1=this.tx(b[3],z), y0=this.ty(b[2],z), y1=this.ty(b[0],z);
+      for (let x=x0; x<=x1; x++) for (let y=y0; y<=y1; y++) out.push({z,x,y}); }
+    return out; },
+  url(style,t){ return CONFIG.maps[style].url.replace('{z}',t.z).replace('{x}',t.x).replace('{y}',t.y); },
+  count(b,z0,z1){ let n=0; for (let z=z0; z<=z1; z++) n+=(this.tx(b[3],z)-this.tx(b[1],z)+1)*(this.ty(b[0],z)-this.ty(b[2],z)+1); return n; },
+  async save(area, onProgress){
+    if (!('caches' in window)) throw new Error('This browser can\'t save maps');
+    const list=this.tiles(area.b,area.z0,area.z1), c=await caches.open(this.CACHE);
+    const job=this.busy={done:0,total:list.length,failed:0,bytes:0,stop:false};
+    // Check the first square on its own: if the server won't allow saving, stop right away.
+    const first=await fetch(this.url(area.style,list[0]),{mode:'cors'}).catch(()=>null);
+    if (!first || !first.ok){ this.busy=null; throw new Error('The map server didn\'t allow saving right now. Try again later.'); }
+    const put=async(u,res)=>{ const b=await res.clone().blob(); job.bytes+=b.size; await c.put(u,res); };
+    await put(this.url(area.style,list[0]),first); job.done=1; onProgress&&onProgress(job);
+    let i=1; const worker=async()=>{ while (i<list.length && !job.stop){ const u=this.url(area.style,list[i++]);
+        try{ if (!(await c.match(u))){ const r=await fetch(u,{mode:'cors'}); if (r.ok) await put(u,r); else job.failed++; } }catch(e){ job.failed++; }
+        job.done++; if (job.done%10===0||job.done===list.length) onProgress&&onProgress(job);
+        await new Promise(r=>setTimeout(r,60)); } };          // polite pace: two at a time with short pauses
+    await Promise.all([worker(),worker()]);
+    this.busy=null;
+    if (job.stop) return {stopped:true, ...job};
+    area.n=list.length-job.failed; area.bytes=job.bytes; area.at=Date.now();
+    S.offlineAreas=(S.offlineAreas||[]).concat(area); Store.save();
+    return job; },
+  async remove(id){
+    const area=(S.offlineAreas||[]).find(a=>a.id===id); if (!area) return;
+    S.offlineAreas=S.offlineAreas.filter(a=>a.id!==id); Store.save();
+    const keep=new Set(); for (const a of S.offlineAreas) for (const t of this.tiles(a.b,a.z0,a.z1)) keep.add(this.url(a.style,t));
+    const c=await caches.open(this.CACHE);
+    for (const t of this.tiles(area.b,area.z0,area.z1)){ const u=this.url(area.style,t); if (!keep.has(u)) await c.delete(u); } },
+  mb: b => b ? (b/1048576).toFixed(b<10485760?1:0)+' MB' : '—'
+};

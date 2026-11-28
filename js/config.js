@@ -23,8 +23,12 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.6',
+  version: '1.7',
   notes: [
+    'Offline maps: switch the Stands map to USGS aerial or USGS topo and tap "Save this area offline" to use it with no signal.',
+    'Scent cones for any hour: slide "Scent at" on the map to see where your scent drifts later today or tomorrow. Pins turn green or red for good or wrong wind.',
+    'Journal: bucks and does counted separately, harvest details, photos, editing, a hunt-score check, and a spreadsheet export. Downloaded backups now include your photos.',
+    'Send feedback from Setup.',
     'New on the Forecast tab: "This week" ranks the next 7 days by their best sit, with the best morning and evening times. The best day gets a ★.',
     'Your data is now protected during updates: Treeline keeps automatic daily snapshots and will never overwrite data it can\'t read.',
     'Range card: G7 BCs, reticle hash-mark holdovers, and a range card you can save as a picture.'
@@ -40,8 +44,17 @@ const CONFIG = {
   maps: {
     sat:   {label:'Satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}},
     topo:  {label:'Topo',      url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opt:{maxZoom:17, subdomains:'abc', attribution:'© OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC-BY-SA)'}},
-    street:{label:'Street',    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, attribution:'© OpenStreetMap contributors'}}
+    street:{label:'Street',    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, attribution:'© OpenStreetMap contributors'}},
+    // US government maps (public domain). These are the only ones you can save for offline use:
+    // the other providers' terms don't allow downloading areas ahead of time.
+    usgsSat: {label:'USGS aerial', offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map: Orthoimagery (USDA NAIP)'}},
+    usgsTopo:{label:'USGS topo',   offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map'}}
   },
+  // Offline map saving: the most map squares one saved area may hold (about 25 KB each).
+  offlineMaxTiles: 2500,
+  // Where tester feedback goes. Put your email between the quotes, e.g. 'you@example.com'.
+  // Left empty, the Feedback button opens the phone's share menu so testers can text it to you.
+  feedbackEmail: '',
   scentConeMeters: 250,
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [

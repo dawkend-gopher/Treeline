@@ -103,3 +103,18 @@ body.night .top{display:none}
 .wk-s{display:flex;align-items:center;gap:6px;justify-content:flex-end}
 .wk-bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .wk-bar i{display:block;height:100%;border-radius:4px}
+
+/* Map: wind hour slider and wind-fit pins */
+.windbar{padding:10px 2px 2px}
+.windbar label{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.windbar input[type=range]{width:100%;accent-color:var(--brassbg);min-height:32px}
+.pin.goodw{box-shadow:0 0 0 4px #3f9b5a}
+.pin.badw{box-shadow:0 0 0 4px #c0492f}
+
+/* Journal photos */
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:var(--line);cursor:pointer}
+.thumbw{position:relative;display:inline-block}
+.thumbx{position:absolute;top:-8px;right:-8px;width:28px;min-height:28px;height:28px;padding:0;border-radius:50%;background:var(--ox);color:#fff;border:2px solid var(--panel);font-size:18px;line-height:1}
+.filebtn{display:inline-flex;gap:8px;align-items:center;margin-top:8px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;font-weight:600}
+.callout{background:color-mix(in srgb,var(--brassbg) 16%,var(--panel));border-left:4px solid var(--brassbg);padding:10px 12px;border-radius:8px}

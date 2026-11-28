@@ -1,4 +1,6 @@
-/* ===== Hunt journal ===== */
+/* ===== Hunt journal =====
+   Each sit stores what you saw plus the conditions at that time (filled in automatically).
+   Harvests add details and photos. "What's working" compares your sits to find patterns. */
 Screens.journal = { label:'Journal',
   snapshot(t,standId){
     const st=S.stands.find(x=>x.id===standId), lat=st&&st.lat?st.lat:S.location.lat, lon=st&&st.lon?st.lon:S.location.lon;
@@ -8,47 +10,114 @@ Screens.journal = { label:'Journal',
     return {score:hs.score, wind:wx.wind, dir:wx.dir!=null?compass(wx.dir):null, temp:wx.temp, pTrend:wx.pTrend, wxSrc:wx.src,
       inSol:sol?sol.v>=.75:false, edge:lt?lt.v>=.7:false, moon:day.moon.name};
   },
+  seen: e => (+e.bucks||0)+(+e.does||0)+(+e.other||0) || +e.seen || 0,
+
+  /* ---------- What's working: compare groups of sits ---------- */
   patterns(){
     const L=S.log; if (L.length<3) return '';
+    const bar=(k,avg,max,n,extra='')=>`<div class="why" style="grid-template-columns:8em minmax(0,1fr) 6em;margin-bottom:4px"><span class="small">${esc(k)}</span><div class="meter"><i style="width:${Math.round(avg/max*100)}%;background:var(--brassbg)"></i></div><span class="tiny muted">${r1(avg)} seen · ${n} sit${n>1?'s':''}${extra}</span></div>`;
     const groups=[
       ['Wind direction', e=>e.dir],
       ['Stand', e=>e.standName],
       ['Barometer', e=>e.pTrend==null?null:e.pTrend<=-.6?'falling':e.pTrend>=.6?'rising':'steady'],
+      ['Temperature', e=>e.temp==null?null:e.temp<40?'below 40°F':e.temp<60?'40–60°F':'60°F and up'],
       ['Solunar', e=>e.inSol?'in a period':'between periods'],
-      ['Time of day', e=>e.edge?'dawn or dusk':'midday']];
-    const rows=groups.map(([name,fn])=>{ const m={}; for (const e of L){ const k=fn(e); if (k==null||k==='') continue; (m[k]=m[k]||[]).push(+e.seen||0); }
-      const list=Object.entries(m).map(([k,v])=>({k,n:v.length,avg:v.reduce((a,b)=>a+b,0)/v.length})).sort((a,b)=>b.avg-a.avg);
-      if (list.length<2) return ''; const max=Math.max(...list.map(x=>x.avg),1);
-      return `<h3 style="font-size:17px;margin:14px 0 6px">${name}</h3>${list.map(x=>`<div class="why" style="grid-template-columns:7.5em minmax(0,1fr) 5.5em;margin-bottom:4px"><span class="small">${esc(x.k)}</span><div class="meter"><i style="width:${Math.round(x.avg/max*100)}%;background:var(--brassbg)"></i></div><span class="tiny muted">${r1(x.avg)} seen · ${x.n} sit${x.n>1?'s':''}</span></div>`).join('')}`; }).join('');
-    return rows?`<div class="card"><h3>${ic('book')} What's working for you</h3><p class="small muted" style="margin:4px 0 0">Average animals seen per sit. More sits make this more trustworthy.</p>${rows}</div>`:'';
+      ['Time of day', e=>e.edge?'dawn or dusk':'midday'],
+      ['Moon', e=>e.moon]];
+    const group=fn=>{ const m={}; for (const e of L){ const k=fn(e); if (k==null||k==='') continue; (m[k]=m[k]||[]).push(e); }
+      return Object.entries(m).map(([k,v])=>({k,n:v.length,avg:v.reduce((a,e)=>a+this.seen(e),0)/v.length,bucks:v.reduce((a,e)=>a+(+e.bucks||0),0)})).sort((a,b)=>b.avg-a.avg); };
+    let html='';
+    // Does Treeline's score actually match what you see?
+    const hi=L.filter(e=>e.score>=70), lo=L.filter(e=>e.score<55);
+    if (hi.length>=2 && lo.length>=2){ const a=hi.reduce((s,e)=>s+this.seen(e),0)/hi.length, b=lo.reduce((s,e)=>s+this.seen(e),0)/lo.length;
+      html+=`<div class="callout small" style="margin:10px 0">${a>b*1.2?`<b>The hunt score is working for you.</b> High-score sits (70+) averaged ${r1(a)} seen vs ${r1(b)} on low-score sits.`:a<b*.85?`<b>The hunt score hasn't matched your sits yet.</b> High-score sits averaged ${r1(a)} seen vs ${r1(b)} on low-score ones. Your stands may follow their own rules, so lean on the patterns below.`:`<b>So far, high- and low-score sits look about the same</b> (${r1(a)} vs ${r1(b)} seen). Keep logging.`}</div>`; }
+    // Best stand + wind combinations
+    const combos=group(e=>e.standName&&e.dir?`${e.standName} · ${e.dir}`:null).filter(x=>x.n>=2).slice(0,3);
+    if (combos.length){ const max=Math.max(...combos.map(x=>x.avg),1); html+=`<h3 style="font-size:17px;margin:14px 0 6px">Best stand and wind</h3>${combos.map(x=>bar(x.k,x.avg,max,x.n)).join('')}`; }
+    for (const [name,fn] of groups){ const list=group(fn); if (list.length<2) continue; const max=Math.max(...list.map(x=>x.avg),1);
+      html+=`<h3 style="font-size:17px;margin:14px 0 6px">${name}</h3>${list.map(x=>bar(x.k,x.avg,max,x.n,x.bucks?` · ${x.bucks} buck${x.bucks>1?'s':''}`:'')).join('')}`; }
+    return html?`<div class="card"><h3>${ic('book')} What's working for you</h3><p class="small muted" style="margin:4px 0 0">Average animals seen per sit. A group with only 1–2 sits is a hint, not a pattern.</p>${html}</div>`:'';
   },
+
   render(){
-    const L=[...S.log].sort((a,b)=>b.t-a.t), seen=L.reduce((a,e)=>a+(+e.seen||0),0), kills=L.filter(e=>e.harvest).length;
+    const all=[...S.log].sort((a,b)=>b.t-a.t), L=UIx.jFilter==='harvest'?all.filter(e=>e.harvest):all;
+    const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length;
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0"><div class="card" style="margin:0;text-align:center"><div class="big">${L.length}</div><div class="small muted">sits</div></div><div class="card" style="margin:0;text-align:center"><div class="big">${L.length?r1(seen/L.length):'0'}</div><div class="small muted">seen per sit</div></div><div class="card" style="margin:0;text-align:center"><div class="big">${kills}</div><div class="small muted">harvested</div></div></div>
-      ${this.patterns() || `<p class="small muted">${L.length<3?'Log three sits and Treeline starts showing which winds, stands and conditions produce for you.':'Patterns show up once your sits differ in wind, stand, barometer or time of day.'}</p>`}
-      ${L.map(e=>`<div class="card"><div class="hd"><div><h3>${new Date(e.t).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})} · ${fmtT(e.t)}</h3><div class="small muted">${esc(e.standName||S.location.name)}${e.hours?` · ${e.hours} h`:''}</div></div>${e.harvest?'<span class="badge">Harvest</span>':''}</div>
-        <div class="small" style="margin-top:6px"><b>${+e.seen||0}</b> seen · score ${e.score} · ${e.dir?`${Math.round(e.wind)} mph ${e.dir}`:''} · ${e.temp!=null?Math.round(e.temp)+'°F':''} · ${esc(e.moon||'')}</div>
-        ${e.notes?`<p class="small muted" style="margin:6px 0 0">${esc(e.notes)}</p>`:''}<div class="row" style="margin-top:8px"><button class="ghost" data-dlog="${e.id}">Delete</button></div></div>`).join('')}</div>`;
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>
+      ${this.patterns() || `<p class="small muted">${all.length<3?'Log three sits and Treeline starts showing which winds, stands and conditions produce for you.':'Patterns show up once your sits differ in wind, stand, barometer or time of day.'}</p>`}
+      ${all.length?`<div class="row between" style="margin:6px 0 10px"><div class="seg"><button class="${UIx.jFilter!=='harvest'?'on':''}" data-jf="all">All sits</button><button class="${UIx.jFilter==='harvest'?'on':''}" data-jf="harvest">Harvests</button></div><button class="ghost" data-csv>${ic('down',18)} Spreadsheet</button></div>`:''}
+      ${L.map(e=>this.card(e)).join('') || (all.length?'<p class="small muted">No harvests logged yet.</p>':'')}</div>`;
   },
-  add(){
-    const now=new Date(); now.setMinutes(now.getMinutes()-now.getTimezoneOffset()); const local=now.toISOString().slice(0,16);
-    const box=openSheet(`<div class="hd"><h2>Log a sit</h2><button class="ghost" data-x>Close</button></div>
+  card(e){ const h=e.harvest&&e.h||{}, n=this.seen(e), split=(+e.bucks||+e.does)?` (${+e.bucks||0} buck${+e.bucks===1?'':'s'}, ${+e.does||0} doe${+e.does===1?'':'s'}${+e.other?`, ${+e.other} other`:''})`:'';
+    return `<div class="card"><div class="hd"><div><h3>${new Date(e.t).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})} · ${fmtT(e.t)}</h3><div class="small muted">${esc(e.standName||S.location.name)}${e.hours?` · ${e.hours} h`:''}</div></div>${e.harvest?'<span class="badge">Harvest</span>':''}</div>
+      <div class="small" style="margin-top:6px"><b>${n}</b> seen${split} · score ${e.score} · ${e.dir?`${Math.round(e.wind)} mph ${e.dir} · `:''}${e.temp!=null?Math.round(e.temp)+'°F · ':''}${esc(e.moon||'')}</div>
+      ${e.harvest&&(h.sex||h.points||h.weight||h.dist)?`<div class="small" style="margin-top:4px">${[h.sex,h.points?`${h.points} points`:'',h.weight?`${h.weight} lb`:'',h.dist?`shot at ${h.dist} yd`:'',h.gun].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${(e.photos||[]).length?`<div class="thumbs">${e.photos.map(id=>`<img data-photo="${id}" alt="Photo from this sit" data-big="${id}">`).join('')}</div>`:''}
+      ${e.notes?`<p class="small muted" style="margin:6px 0 0">${esc(e.notes)}</p>`:''}
+      <div class="row" style="margin-top:8px"><button class="ghost" data-elog="${e.id}">${ic('edit',18)} Edit</button><button class="ghost" data-dlog="${e.id}">Delete</button></div></div>`; },
+
+  /* ---------- Add or edit a sit ---------- */
+  edit(old){
+    const e=old?JSON.parse(JSON.stringify(old)):{photos:[],bucks:0,does:0,other:0,hours:3,h:{}}; e.h=e.h||{}; e.photos=e.photos||[];
+    if (old && !old.bucks && !old.does && !old.other && old.seen) e.other=old.seen;      // sits logged before buck/doe counts
+    const dt=new Date(old?old.t:Date.now()); dt.setMinutes(dt.getMinutes()-dt.getTimezoneOffset()); const local=dt.toISOString().slice(0,16);
+    const r=rifle(), l=curLoad(), gun=e.h.gun||`${r.name}${l?' · '+l.name:''}`, added=[];
+    const num=(id,label,v,step=1)=>`<div><label for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" step="${step}" min="0" value="${esc(v??'')}"></div>`;
+    const box=openSheet(`<div class="hd"><h2>${old?'Edit sit':'Log a sit'}</h2><button class="ghost" data-x>Close</button></div>
       <label for="lg_t">When you started</label><input id="lg_t" type="datetime-local" value="${local}">
-      <label for="lg_s">Stand</label><select id="lg_s"><option value="">${esc(S.location.name)}</option>${S.stands.map(st=>`<option value="${st.id}" ${st.id===S.activeStandId?'selected':''}>${esc(st.name)}</option>`).join('')}</select>
-      <div class="f2"><div><label for="lg_h">Hours sat</label><input id="lg_h" type="number" step=".5" inputmode="decimal" value="3"></div><div><label for="lg_n">Animals seen</label><input id="lg_n" type="number" inputmode="decimal" value="0"></div></div>
-      <label><input type="checkbox" id="lg_k" style="width:22px;min-height:22px"> Harvested</label>
-      <label for="lg_no">Notes</label><textarea id="lg_no" placeholder="Two does came in from the creek at 6:50"></textarea>
+      <label for="lg_s">Stand</label><select id="lg_s"><option value="">${esc(S.location.name)}</option>${S.stands.map(st=>`<option value="${st.id}" ${st.id===(old?e.standId:S.activeStandId)?'selected':''}>${esc(st.name)}</option>`).join('')}</select>
+      <div class="f2">${num('lg_h','Hours sat',e.hours,.5)}${num('lg_b','Bucks seen',e.bucks)}${num('lg_d','Does seen',e.does)}${num('lg_o','Other / not sure',e.other)}</div>
+      <label style="margin-top:12px"><input type="checkbox" id="lg_k" style="width:22px;min-height:22px" ${e.harvest?'checked':''}> I harvested an animal</label>
+      <div id="lg_hv" ${e.harvest?'':'hidden'}><div class="f2">
+        <div><label for="lg_sx">Buck or doe</label><select id="lg_sx">${['','Buck','Doe','Other'].map(x=>`<option ${e.h.sex===x?'selected':''}>${x}</option>`).join('')}</select></div>
+        ${num('lg_pt','Points',e.h.points)}${num('lg_w','Weight (lb)',e.h.weight)}${num('lg_ds','Shot distance (yd)',e.h.dist)}</div>
+        <label for="lg_g">Rifle and load</label><input id="lg_g" value="${esc(gun)}"></div>
+      <label>Photos</label><div class="thumbs" id="lg_ph">${e.photos.map(id=>`<span class="thumbw"><img data-photo="${id}" alt="Photo"><button type="button" class="thumbx" data-rmph="${id}" aria-label="Remove photo">×</button></span>`).join('')}</div>
+      <label class="filebtn">${ic('camera',18)} Add photos<input type="file" accept="image/*" multiple id="lg_f" hidden></label>
+      <label for="lg_no">Notes</label><textarea id="lg_no" placeholder="Two does came in from the creek at 6:50">${esc(e.notes||'')}</textarea>
       <p class="tiny muted">Wind, temperature, barometer, moon and hunt score are filled in automatically from the forecast for that time.</p>
-      <button class="pri wide" data-savelog>Save sit</button>`);
-    box.querySelector('[data-savelog]').onclick=()=>{ const t=new Date(box.querySelector('#lg_t').value).getTime()||Date.now(), sid=box.querySelector('#lg_s').value, st=S.stands.find(x=>x.id===sid);
-      S.log.push({id:uid(), t, standId:sid||null, standName:st?st.name:S.location.name, hours:+box.querySelector('#lg_h').value||'', seen:+box.querySelector('#lg_n').value||0,
-        harvest:box.querySelector('#lg_k').checked, notes:box.querySelector('#lg_no').value, ...this.snapshot(t,sid)});
-      Store.save(); box.remove(); toast('Sit logged'); go(); };
+      <button class="pri wide" data-savelog>${old?'Save changes':'Save sit'}</button>`);
+    Photos.fill(box);
+    const v=id=>box.querySelector('#'+id).value;
+    box.querySelector('#lg_k').onchange=ev=>{ box.querySelector('#lg_hv').hidden=!ev.target.checked; };
+    box.querySelector('#lg_f').onchange=async ev=>{ for (const f of ev.target.files){ try{ const id=await Photos.add(f); added.push(id); e.photos.push(id);
+        box.querySelector('#lg_ph').insertAdjacentHTML('beforeend',`<span class="thumbw"><img data-photo="${id}" alt="Photo"><button type="button" class="thumbx" data-rmph="${id}" aria-label="Remove photo">×</button></span>`); }catch(err){ toast('Couldn\'t add that photo'); } }
+      Photos.fill(box); ev.target.value=''; };
+    box.addEventListener('click',ev=>{ const x=ev.target.closest('[data-rmph]'); if (!x) return; const id=x.dataset.rmph; e.photos=e.photos.filter(p=>p!==id); x.parentElement.remove(); });
+    // Closing without saving throws away photos added in this sheet.
+    box.querySelector('[data-x]').addEventListener('click',()=>Photos.del(added));
+    box.querySelector('[data-savelog]').onclick=()=>{
+      const t=new Date(v('lg_t')).getTime()||Date.now(), sid=v('lg_s'), st=S.stands.find(x=>x.id===sid);
+      const rec={...e, t, standId:sid||null, standName:st?st.name:S.location.name, hours:+v('lg_h')||'', bucks:+v('lg_b')||0, does:+v('lg_d')||0, other:+v('lg_o')||0,
+        harvest:box.querySelector('#lg_k').checked, notes:v('lg_no'), photos:e.photos};
+      rec.seen=rec.bucks+rec.does+rec.other;
+      rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g')}:{};
+      // Conditions are re-read only if the time or stand changed (so edits don't overwrite them with today's forecast).
+      if (!old || old.t!==t || (old.standId||'')!==(sid||'')) Object.assign(rec, this.snapshot(t,sid));
+      if (!old) rec.id=uid();
+      S.log = old ? S.log.map(x=>x.id===old.id?rec:x) : S.log.concat(rec);
+      Store.save(); box.remove(); toast(old?'Sit updated':'Sit logged'); go(); };
   },
+  big(id){ Photos.url(id).then(u=>{ if (!u) return; openSheet(`<div class="hd"><h2>Photo</h2><button class="ghost" data-x>Close</button></div><img src="${u}" alt="Photo from this sit" style="width:100%;border-radius:12px">`); }); },
+
+  /* ---------- Export all sits as a spreadsheet (CSV opens in Sheets or Excel) ---------- */
+  csv(){
+    const cols=[['Date',e=>new Date(e.t).toLocaleDateString()],['Start',e=>fmtT(e.t)],['Stand',e=>e.standName],['Hours',e=>e.hours],['Bucks',e=>e.bucks??''],['Does',e=>e.does??''],['Other',e=>e.other??''],['Total seen',e=>this.seen(e)],
+      ['Harvest',e=>e.harvest?'yes':''],['Buck/doe',e=>(e.h||{}).sex],['Points',e=>(e.h||{}).points],['Weight lb',e=>(e.h||{}).weight],['Shot yd',e=>(e.h||{}).dist],['Rifle and load',e=>(e.h||{}).gun],
+      ['Hunt score',e=>e.score],['Wind mph',e=>e.wind!=null?Math.round(e.wind):''],['Wind from',e=>e.dir],['Temp F',e=>e.temp!=null?Math.round(e.temp):''],['Pressure trend',e=>e.pTrend!=null?r1(e.pTrend):''],['Moon',e=>e.moon],['Solunar period',e=>e.inSol?'yes':'no'],['Photos',e=>(e.photos||[]).length],['Notes',e=>e.notes]];
+    const cell=x=>{ const s=String(x??''); return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s; };
+    const text=[cols.map(c=>c[0]).join(','), ...[...S.log].sort((a,b)=>a.t-b.t).map(e=>cols.map(c=>cell(c[1](e))).join(','))].join('\r\n');
+    const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv'})); a.download=`treeline-journal-${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast('Spreadsheet saved to Downloads'); },
+
   bind(){
-    $$('[data-log]').forEach(b=>b.onclick=()=>this.add());
-    $$('[data-dlog]').forEach(b=>b.onclick=()=>{ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to delete'; return; } S.log=S.log.filter(e=>e.id!==b.dataset.dlog); Store.save(); go(); });
+    $$('[data-log]').forEach(b=>b.onclick=()=>this.edit(null));
+    $$('[data-elog]').forEach(b=>b.onclick=()=>this.edit(S.log.find(e=>e.id===b.dataset.elog)));
+    $$('[data-jf]').forEach(b=>b.onclick=()=>{ UIx.jFilter=b.dataset.jf; go(); });
+    const c=$('[data-csv]'); if (c) c.onclick=()=>this.csv();
+    $$('[data-big]').forEach(im=>im.onclick=()=>this.big(im.dataset.big));
+    $$('[data-dlog]').forEach(b=>b.onclick=()=>{ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to delete'; return; }
+      S.log=S.log.filter(x=>x.id!==b.dataset.dlog); Store.save(); go(); });
+    Photos.fill($('#view'));
   }
 };
-

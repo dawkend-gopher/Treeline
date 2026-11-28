@@ -1,11 +1,11 @@
 /* Treeline offline helper. Bump VERSION whenever you upload a new index.html. */
 const CH = /\/dev\/$/.test(self.registration.scope) ? 'dev-' : 'live-';   // the preview copy keeps separate caches
-const VERSION = CH + 'treeline-d5';
-const SHELL = ['./', './index.html', './css/app.css', './js/config.js', './js/core.js', './js/util.js', './js/data.js', './js/draw.js', './js/ui.js', './js/screens/_shared.js', './js/screens/forecast.js', './js/screens/locker.js', './js/screens/range.js', './js/screens/zero.js', './js/screens/stands.js', './js/screens/journal.js', './js/screens/stand.js', './js/screens/setup.js', './js/main.js',
+const VERSION = CH + 'treeline-d6';
+const SHELL = ['./', './index.html', './css/app.css', './js/config.js', './js/core.js', './js/util.js', './js/data.js', './js/draw.js', './js/offline.js', './js/photos.js', './js/ui.js', './js/screens/_shared.js', './js/screens/forecast.js', './js/screens/locker.js', './js/screens/range.js', './js/screens/zero.js', './js/screens/stands.js', './js/screens/journal.js', './js/screens/stand.js', './js/screens/setup.js', './js/main.js',
   './ammo.json', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
-const TILE_HOSTS = ['server.arcgisonline.com', 'tile.opentopomap.org', 'tile.openstreetmap.org'];
+const TILE_HOSTS = ['server.arcgisonline.com', 'tile.opentopomap.org', 'tile.openstreetmap.org', 'basemap.nationalmap.gov'];
 const TILE_LIMIT = 800;   // map squares kept for offline use
 
 self.addEventListener('install', e => {
@@ -21,7 +21,9 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.hostname.includes('open-meteo.com')) return;                       // weather: always live (the app keeps its own copy)
   if (TILE_HOSTS.some(h => url.hostname.endsWith(h))) {                       // map squares: saved as you view them
-    e.respondWith(caches.open('tiles').then(async c => { const hit = await c.match(req); if (hit) return hit;
+    e.respondWith(caches.open('tiles').then(async c => {
+      const saved = await caches.open('offline-tiles').then(o => o.match(req.url)); if (saved) return saved;   // areas you chose to save
+      const hit = await c.match(req); if (hit) return hit;
       const res = await fetch(req); if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); trimTiles(); } return res; }));
     return;
   }

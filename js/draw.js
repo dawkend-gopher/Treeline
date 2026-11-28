@@ -91,18 +91,23 @@ const MapKit = {
     m.on('click',e=>{ if (!UIx.measure) return; const p=[e.latlng.lat,e.latlng.lng]; if (!UIx.mA||UIx.mB){ UIx.mA=p; UIx.mB=null; } else UIx.mB=p; this.draw(); Screens.stands.panel(); });
     this.draw();
   },
+  windFit(st){ const w=Weather.at(Screens.stands.windTime()); if (w.dir==null||!(st.goodWinds||[]).length) return ''; return st.goodWinds.includes(compass(w.dir))?'goodw':'badw'; },
+  coneHalf: mph => mph==null?24 : mph<4?40 : mph<10?26 : 16,
   draw(){
     if (!this.map) return; const g=this.group; g.clearLayers();
     for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand;
-      const mk=L.marker([st.lat,st.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="pin ${isSel?'sel':''}"></div><div class="pinlab">${esc(st.name)}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(g);
+      const mk=L.marker([st.lat,st.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="pin ${isSel?'sel':''} ${this.windFit(st)}"></div><div class="pinlab">${esc(st.name)}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(g);
       mk.on('click',ev=>{ L.DomEvent.stopPropagation(ev); if (UIx.measure){ UIx.mA=[st.lat,st.lon]; UIx.mB=null; } else UIx.selStand=isSel?null:st.id; this.draw(); Screens.stands.panel(); }); }
-    const st=S.stands.find(x=>x.id===UIx.selStand&&x.lat), w=Weather.at(Date.now());
-    if (st && w.dir!=null && !UIx.measure){ const down=(w.dir+180)%360, R=CONFIG.scentConeMeters, cone=[[st.lat,st.lon]];
-      for (let a=-24;a<=24;a+=6) cone.push(Geo.dest(st.lat,st.lon,down+a,R));
-      L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:.3,interactive:false}).addTo(g);
-      const s0=Geo.dest(st.lat,st.lon,w.dir,R*.9), s1=Geo.dest(st.lat,st.lon,w.dir,R*.18);
-      L.polyline([s0,s1],{color:'#f4efe3',weight:5,interactive:false}).addTo(g);
-      L.polygon([s1,Geo.dest(st.lat,st.lon,w.dir-12,R*.3),Geo.dest(st.lat,st.lon,w.dir+12,R*.3)],{color:'#f4efe3',weight:1,fillColor:'#f4efe3',fillOpacity:1,interactive:false}).addTo(g); }
+    // Scent cones at the chosen hour. Light wind swirls, so the cone gets wider as the wind drops.
+    const w=Weather.at(Screens.stands.windTime());
+    if (w.dir!=null && !UIx.measure){ const down=(w.dir+180)%360, R=CONFIG.scentConeMeters, half=this.coneHalf(w.wind);
+      for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand, cone=[[st.lat,st.lon]];
+        for (let a=-half;a<=half;a+=half/4) cone.push(Geo.dest(st.lat,st.lon,down+a,R));
+        L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:isSel||!UIx.selStand?.3:.12,interactive:false}).addTo(g); }
+      const st=S.stands.find(x=>x.id===UIx.selStand&&x.lat);
+      if (st){ const s0=Geo.dest(st.lat,st.lon,w.dir,R*.9), s1=Geo.dest(st.lat,st.lon,w.dir,R*.18);
+        L.polyline([s0,s1],{color:'#f4efe3',weight:5,interactive:false}).addTo(g);
+        L.polygon([s1,Geo.dest(st.lat,st.lon,w.dir-12,R*.3),Geo.dest(st.lat,st.lon,w.dir+12,R*.3)],{color:'#f4efe3',weight:1,fillColor:'#f4efe3',fillOpacity:1,interactive:false}).addTo(g); } }
     if (UIx.me){ L.circle([UIx.me.lat,UIx.me.lon],{radius:UIx.me.acc,color:'#4a90e2',weight:1,fillOpacity:.12,interactive:false}).addTo(g);
       L.circleMarker([UIx.me.lat,UIx.me.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2f80ed',fillOpacity:1}).addTo(g); }
     if (UIx.measure && UIx.mA){ L.circleMarker(UIx.mA,{radius:6,color:'#d8b46a',weight:3,fillColor:'#1f3a2b',fillOpacity:1}).addTo(g);

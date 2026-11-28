@@ -32,6 +32,9 @@ const ICONS = {
   light:'<path d="M3 18h18M6 18a6 6 0 0 1 12 0M12 6V4M4.5 10.5 3 9M19.5 10.5 21 9"/>',
   check:'<path d="M5 12l5 5 9-10"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
+  down:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   tree:'<path d="M12 2 5 13h4l-3 5h12l-3-5h4zM12 18v4"/>',
@@ -48,7 +51,7 @@ function defaults(){
   return {v:2, updated:0, onboarded:false, tours:{}, species:'deer', legalMin:CONFIG.legalLightMin, location:{...CONFIG.defaultLocation},
     env:{tempF:55, altFt:300, windMph:10, windClock:3, inclineDeg:0, step:25, max:400, mag:9, viewYd:200},
     manualWx:{temp:50, wind:6, dir:'N', trend:'steady', vsYesterday:'same', rain:'none'},
-    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], mapStyle:'sat', lastBackup:0, backupSnooze:0,
+    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], offlineAreas:[], mapStyle:'sat', lastBackup:0, backupSnooze:0,
     activeRifleId:rid,
     rifles:[{id:rid, name:'Sample deer rifle', caliber:'.308 Win', sightIn:1.5, clickUnit:'MOA', clickValue:.25, zeroYd:100, twist:'1:10',
       notes:'Sample — tap Edit and enter your own rifle.', zeroLoadId:a, activeLoadId:a,
@@ -71,7 +74,7 @@ function migrate(o){ let v=+o.schema||1; if (v>=SCHEMA) return o;
 const arr = a => Array.isArray(a) ? a.filter(x=>x && typeof x==='object') : [];
 function upgrade(o){ o=migrate(o||{}); const d=defaults();
   const s={...d,...o,schema:Math.max(SCHEMA,+o.schema||0),env:{...d.env,...(o.env||{})},manualWx:{...d.manualWx,...(o.manualWx||{})},location:{...d.location,...(o.location||{})},
-    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log)};
+    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log),offlineAreas:arr(o.offlineAreas)};
   // Repair rifles and loads so a missing piece can never crash a screen. Unknown fields are kept as-is.
   s.rifles=arr(o.rifles).map(r=>{ const loads=arr(r.loads).map(l=>({name:'Unnamed load',kind:'Factory',model:'G1',...l,id:l.id||uid()}));
     if (!loads.length) loads.push({id:uid(),name:'New load',kind:'Factory',model:'G1',grains:'',bc:'',mv:''});

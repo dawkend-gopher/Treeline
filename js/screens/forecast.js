@@ -95,7 +95,7 @@ Screens.forecast = { label:'Forecast',
       <div><label>Rain</label>${opt('rain',[['none','None'],['light','Light'],['heavy','Heavy']])}</div></div>
       <button style="margin-top:14px" data-retry>Try live weather again</button></div>`; },
   bind(){
-    const bk=$('[data-bk]'); if (bk) bk.onclick=()=>{ Backup.download(); go(); };
+    const bk=$('[data-bk]'); if (bk) bk.onclick=()=>{ Backup.download().then(go); };
     const bs=$('[data-bksnooze]'); if (bs) bs.onclick=()=>{ S.backupSnooze=Date.now()+3*DAY; Store.save(); go(); };
     $$('[data-day]').forEach(b=>b.onclick=()=>{ const fromList=!!b.closest('#weekcard'); UIx.dayOff=+b.dataset.day; UIx.hour=null; go(); if (fromList) window.scrollTo({top:0,behavior:calm()?'auto':'smooth'}); });
     $$('[data-mw]').forEach(el=>el.onchange=()=>{ S.manualWx[el.dataset.mw]= el.type==='number'?+el.value:el.value; Store.save(); go(); });

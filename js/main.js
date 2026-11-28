@@ -33,7 +33,8 @@ const Release = { show(){ S.seenVersion=RELEASE.version; Store.saveLocal(S);
   openSheet(`<h2>Treeline updated to ${esc(RELEASE.version)}</h2><p class="small">All your rifles, stands and journal entries are still here.</p>
     <ul class="small" style="padding-left:20px">${RELEASE.notes.map(n=>`<li style="margin:6px 0">${esc(n)}</li>`).join('')}</ul><button class="pri wide" data-x style="margin-top:10px">Got it</button>`); } };
 let booted=false;
-try{ booted=boot(); }catch(err){ console.error(err); Rescue.show('crash', Store.read().raw, err); }
+const tidyPhotos=()=>setTimeout(()=>{ if (!Store.locked && window.indexedDB) Photos.gc().catch(()=>{}); },8000);
+try{ booted=boot(); if (booted) tidyPhotos(); }catch(err){ console.error(err); Rescue.show('crash', Store.read().raw, err); }
 if (booted){
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); UIx.installEvt=e; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE) Backup.persist().then(v=>{ UIx.persist=v; if (location.hash==='#setup') go(); });

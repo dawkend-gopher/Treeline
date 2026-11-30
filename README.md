@@ -20,3 +20,6 @@ In js/config.js, put your email in `feedbackEmail: ''`. The Setup → Send feedb
 
 ## Offline maps
 Only the USGS map styles can be saved for offline use. OpenStreetMap's and Esri's terms forbid downloading areas ahead of time, so those maps only keep what you've recently viewed. `offlineMaxTiles` in js/config.js caps the size of one saved area.
+
+## Data sources and licensing
+See DATA_SOURCES.md for what each outside service allows, and what must change before Treeline can be sold.

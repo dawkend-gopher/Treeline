@@ -18,6 +18,16 @@ Screens.setup = { label:'Setup',
       <div class="card"><h3>${ic('chat')} Send feedback</h3><p class="small muted" style="margin:4px 0 10px">Found a bug or have an idea? This opens a message with your app version and phone details already filled in. Your rifles, stands and journal are not included.</p>
         <textarea id="fb_t" placeholder="What happened, or what would you like to see?"></textarea>
         <div class="row" style="margin-top:10px"><button class="brass" data-fb="bug">Report a problem</button><button data-fb="idea">Suggest an idea</button></div></div>
+      <details class="card"><summary><b>Data sources and credits</b></summary>
+        <ul class="small" style="padding-left:20px;margin-top:8px">
+          <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</li>
+          <li>Weather alerts: U.S. National Weather Service (public domain). Treeline is not a warning service.</li>
+          <li>USGS aerial and topo maps: U.S. Geological Survey, The National Map (public domain)</li>
+          <li>Satellite map: Esri, Maxar, Earthstar Geographics and the GIS user community</li>
+          <li>Street and Topo maps: © OpenStreetMap contributors; OpenTopoMap (CC BY-SA)</li>
+          <li>Map engine: Leaflet. Fonts: Oswald and Source Sans 3 (SIL Open Font License)</li>
+          <li>Ammo specs: each manufacturer's published data, with sources listed in the ammo picker. Brand names belong to their owners.</li>
+        </ul></details>
       <div class="card"><h3>${ic('check')} Help</h3><div class="row"><button data-tours>Replay the guided tours</button><button data-wiz>Run first-time setup again</button></div></div>
       <div class="card" id="datacard"><h3>${ic('gear')} Your data</h3>
         <p class="small">${Store.mode==='cloud'?'Your rifles and settings save to your Claude account and follow you to any device where you open this page.':'Your rifles, stands and journal are saved on this phone only.'}</p>

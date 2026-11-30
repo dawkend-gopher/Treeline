@@ -58,17 +58,18 @@ const dirWord = (n,pos,neg) => n===0 ? 'No change' : `${n>0?pos:neg} ${Math.abs(
 
 /* ---------- 4. WEATHER ---------- */
 const Weather = (() => {
-  const KEY=KEYP+'wx'; let data=null, status='idle';
+  // KEY is bumped when the forecast fields change, so old saved forecasts are refetched.
+  const KEY=KEYP+'wx2'; let data=null, status='idle';
   async function load(force){
     const {lat,lon}=S.location;
     try{ const c=JSON.parse(localStorage.getItem(KEY)||'null');
       if (c && c.lat===lat && c.lon===lon){ data=c; if (!force && Date.now()-c.at<HOUR){ status='live'; return; } } }catch(e){}
     status='loading';
     try{
-      const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,precipitation_probability,cloud_cover&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=7`;
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,precipitation_probability,cloud_cover&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=7`;
       const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),8000);
       const j=await (await fetch(url,{signal:ctl.signal})).json(); clearTimeout(tm);
-      const h=j.hourly; data={lat,lon,at:Date.now(),t0:h.time[0]*1000, rows:h.time.map((t,i)=>({t:t*1000,temp:h.temperature_2m[i],wind:h.wind_speed_10m[i],gust:h.wind_gusts_10m[i],dir:h.wind_direction_10m[i],p:h.pressure_msl[i],rain:h.precipitation[i],prob:h.precipitation_probability[i],cloud:h.cloud_cover[i]}))};
+      const h=j.hourly; data={lat,lon,at:Date.now(),t0:h.time[0]*1000, rows:h.time.map((t,i)=>({t:t*1000,temp:h.temperature_2m[i],wind:h.wind_speed_10m[i],gust:h.wind_gusts_10m[i],dir:h.wind_direction_10m[i],p:h.pressure_msl[i],rain:h.precipitation[i],prob:h.precipitation_probability[i],cloud:h.cloud_cover[i],feels:h.apparent_temperature?h.apparent_temperature[i]:null,rh:h.relative_humidity_2m?h.relative_humidity_2m[i]:null,dew:h.dew_point_2m?h.dew_point_2m[i]:null,code:h.weather_code?h.weather_code[i]:null,vis:h.visibility?h.visibility[i]:null}))};
       try{ localStorage.setItem(KEY,JSON.stringify(data)); }catch(e){}
       status='live';
     }catch(e){ status = data && Date.now()-data.at<DAY ? 'cached' : 'manual'; }
@@ -84,7 +85,9 @@ const Weather = (() => {
       pTrend:{falling:-1.5,steady:0,rising:1.5,fast:-4}[m.trend], tDelta:{colder:-6,same:0,warmer:6}[m.vsYesterday],
       rain:{none:0,light:.04,heavy:.15}[m.rain], prob:null};
   }
-  return {load, at, get status(){ return status; }};
+  // Every forecast hour between two times (for charts and events).
+  function range(t0,t1){ if (!data||status==='manual') return []; return data.rows.filter(r=>r.t>=t0&&r.t<t1).map(r=>at(r.t)); }
+  return {load, at, range, get status(){ return status; }, get updated(){ return data?data.at:null; }};
 })();
 
 /* ---------- FACTORY AMMO LIST (ammo.json, loaded only when the picker opens) ---------- */

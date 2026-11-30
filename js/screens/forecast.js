@@ -35,6 +35,9 @@ Screens.forecast = { label:'Forecast',
       return `<button class="weekrow ${d.i===UIx.dayOff?'cur':''} ${top?'best':''}" data-day="${d.i}" aria-label="${label}, best hunt score ${s}">
         <svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true">${Draw.moon(d.day.moon.fraction,d.day.moon.phase,10)}</svg>
         <span class="wk-l"><span><b>${label}</b>${top?' <span class="badge" style="background:var(--brassbg);color:var(--ink);display:inline-block">Best day</span>':''}</span>
+          <span class="tiny muted">${(()=>{ const H=Weather.range(d.d0,d.d0+DAY); if (!H.length||H[0].src!=='live') return ''; const hi=Math.max(...H.map(x=>x.temp)), lo=Math.min(...H.map(x=>x.temp)), pr=Math.max(...H.map(x=>x.prob||0)), dw=H.filter(x=>{ const h=new Date(x.t).getHours(); return h>=6&&h<=18; }), dm=dw.length?compass((Math.atan2(dw.reduce((a,x)=>a+Math.sin(x.dir*DEG),0),dw.reduce((a,x)=>a+Math.cos(x.dir*DEG),0))/DEG+360)%360):'';   // average daytime wind direction
+            const sk=WX.sky(Math.max(...H.filter(x=>{ const h=new Date(x.t).getHours(); return h>=7&&h<=18; }).map(x=>x.code??0)),null,false);
+            return `<span class="wkwx">${WX.icon(sk.k,18)} <b>${Math.round(hi)}°</b>/${Math.round(lo)}° · ${dm} wind${pr>=30?` · <span style="color:#3a7bbf">${pr}% rain</span>`:''}</span>`; })()}</span>
           <span class="tiny muted">${new Date(d.d0).toLocaleDateString([], {month:'short',day:'numeric'})} ${d.am||d.pm?` · best sits ${[sit(d.am),sit(d.pm)].filter(Boolean).join(', ')}`:''}</span>
           ${(()=>{ const w=d.pm&&(!d.am||d.pm.s>=d.am.s)?d.pm:d.am; const p=w&&Planner.pick(w.start+HOUR); return p?`<span class="tiny">${ic('tree',13)} ${p.best?`Sit <b>${esc(p.best.st.name)}</b> (${p.lab} wind)`:`No stand fits ${p.lab} wind`}</span>`:''; })()}
           ${d.good.length||d.watch.length?`<span class="tiny">${d.good.length?`<span style="color:var(--green2)">Good ${esc(d.good.slice(0,3).join(', '))}</span>`:''}${d.good.length&&d.watch.length?' · ':''}${d.watch.length?`<span style="color:var(--ox)">Watch ${esc(d.watch.join(', '))}</span>`:''}</span>`:''}</span>
@@ -49,30 +52,34 @@ Screens.forecast = { label:'Forecast',
     const WK=this.week(); const days=[...Array(7)].map((_,i)=>{ const d=new Date(midnight(i)); return `<button class="${i===UIx.dayOff?'on':''}" data-day="${i}">${i===WK.top?'★ ':''}${i===0?'Today':d.toLocaleDateString([], {weekday:'short', day:'numeric'})}</button>`; }).join('');
     const settle = best ? Math.max(best.start-30*6e4, day.legalStart||best.start) : null;
     const rating=['Poor','Fair','Good','Excellent'][day.rating-1];
-    const wxNote = st==='live' ? 'Live forecast from Open-Meteo.' : st==='cached' ? 'Offline: showing the last forecast saved on this phone.' : st==='loading' ? 'Loading forecast…' : 'Live weather can\'t load here, so the score uses the conditions you enter at the bottom.';
+    const wxNote = st==='live' ? `Forecast updated ${WX.ago(Weather.updated)}.` : st==='cached' ? 'Offline: showing the last forecast saved on this phone.' : st==='loading' ? 'Loading forecast…' : 'Live weather can\'t load here, so the score uses the conditions you enter at the bottom.';
     return `<section class="band"><div class="wrap">
       <div class="row between"><span class="muted small">${ic('pin',16)} ${esc(S.location.name)} · ${esc(sp.label)}</span><a href="#setup" class="small" style="color:#d8b46a">Change</a></div>
       <div class="chips" style="margin-top:10px">${days}</div>
       <div class="verdict" id="verdict"><div>
         <h1>${best?(F.passed?'Today\'s best is over':VERDICT(best.s)):'No legal window'}</h1>
-        ${best?`<div class="sub"><span>${ic('clock',18)} Be settled by <b>${fmtT(settle)}</b></span><span>${ic('target',18)} Best ${fmtT(best.start)}–${fmtT(best.end)}</span>${standPick(best.start+HOUR)}</div>`:''}
+        ${best?`<div class="sub"><span>${ic('clock',18)} Be settled by <b>${fmtT(settle)}</b></span><span>${ic('target',18)} Best ${fmtT(best.start)}–${fmtT(best.end)}</span>${standPick(best.start+HOUR)}</div>${WX.sitLine(best.start,best.end)?`<div class="small sitline">${esc(WX.sitLine(best.start,best.end))}</div>`:''}`:''}
         <div class="row" style="margin-top:14px"><a href="#stand" style="text-decoration:none"><button class="on">${ic('scope',18)} In the stand</button></a></div>
         ${F.passed?`<div class="small muted" style="margin-top:6px">Tap tomorrow above to plan the next hunt.</div>`:''}
       </div><div class="badge-score"><div class="num">${best?Math.round(best.s):'—'}</div><span>hunt score ${q('score')}</span></div></div>
     </div></section>
     <div class="wrap">
+      ${WX.alertBanner()}
+      ${UIx.dayOff===0?WX.nowCard():''}
+      ${WX.eventsCard()}
       ${Backup.due()?`<div class="card" style="border:2px solid var(--brassbg)"><div class="hd"><h3>${ic('check')} Back up your data</h3></div>
         <p class="small" style="margin:6px 0 12px">Your rifles, stands and journal are saved only on this phone. ${Backup.daysSince()==null?'You haven\'t saved a backup yet.':`Your last backup was ${Backup.daysSince()} days ago.`} One tap saves a copy to Downloads.</p>
         <div class="row"><button class="brass" data-bk>Download backup</button><button class="ghost" data-bksnooze>Remind me in 3 days</button></div></div>`:''}
       ${this.weekCard()}
-      <div class="card" id="stripcard"><div class="hd"><h3>${ic('clock')} Hour by hour</h3><span class="tiny muted">tap a bar</span></div>
-        <div class="fig"><svg id="strip" role="img" aria-label="Hunt score for each hour"></svg></div>
-        <div class="legend"><span><i class="sw" style="background:var(--brassbg)"></i>Best window</span><span><i class="sw" style="background:var(--green2)"></i>Legal light</span><span><i class="sw" style="background:var(--line)"></i>Not legal ${q('legal')}</span><span><i class="sw" style="background:var(--blaze)"></i>Now</span></div>
-        <div class="tiny muted" style="margin-top:6px">${esc(wxNote)}</div></div>
+      <div class="card" id="stripcard"><div class="hd"><h3>${ic('clock')} Hour by hour</h3><div class="seg"><button class="${UIx.stripMode!=='wx'?'on':''}" data-sm="score">Score</button><button class="${UIx.stripMode==='wx'?'on':''}" data-sm="wx">Weather</button></div></div>
+        ${UIx.stripMode==='wx'?WX.hourCells(hours):`<div class="fig"><svg id="strip" role="img" aria-label="Hunt score for each hour"></svg></div>`}
+        <div class="legend" ${UIx.stripMode==='wx'?'hidden':''}><span><i class="sw" style="background:var(--brassbg)"></i>Best window</span><span><i class="sw" style="background:var(--green2)"></i>Legal light</span><span><i class="sw" style="background:var(--line)"></i>Not legal ${q('legal')}</span><span><i class="sw" style="background:var(--blaze)"></i>Now</span></div>
+        <div class="tiny muted" style="margin-top:6px">${esc(wxNote)}${st==='live'||st==='cached'?' <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>':''}</div></div>
+      ${WX.chartsCard()}
       <div class="grid">
         <div class="card"><div class="hd"><h3>${fmtH(sel.t-HOUR/2)} scores ${sel.score}</h3>${sel.legal?'':'<span class="badge" style="background:var(--ox);color:#fff">not legal</span>'}</div>
           <div class="why">${sel.parts.map(p=>`${ic(FACTOR_ICON[p.k])}<div><div class="row between small"><span>${esc(p.label)}${p.k==='solunar'?' '+q('solunar'):p.k==='pressure'?' '+q('pressure'):''}</span></div><div class="meter"><i style="width:${Math.round(p.v*100)}%"></i></div><div class="tiny muted">${esc(p.why)}</div></div><span class="tiny muted">${Math.round(p.w*100)}%</span>`).join('')}</div>
-          ${sel.wx.src==='live'?`<dl class="kv small" style="margin-top:14px"><dt>${ic('temp',16)}Temp</dt><dd>${Math.round(sel.wx.temp)}°F</dd><dt>${ic('wind',16)}Wind</dt><dd>${Math.round(sel.wx.wind)} mph from ${compass(sel.wx.dir)}</dd><dt>${ic('gauge',16)}Pressure</dt><dd>${Math.round(sel.wx.p)} hPa${sel.wx.pTrend!=null?` (${sel.wx.pTrend>0?'+':''}${r1(sel.wx.pTrend)})`:''}</dd><dt>${ic('rain',16)}Rain chance</dt><dd>${sel.wx.prob??'—'}%</dd></dl>`:''}
+          ${sel.wx.src==='live'?`<dl class="kv small" style="margin-top:14px"><dt>${ic('temp',16)}Temp</dt><dd>${Math.round(sel.wx.temp)}°F</dd><dt>${ic('wind',16)}Wind</dt><dd>${Math.round(sel.wx.wind)} mph from ${compass(sel.wx.dir)}</dd><dt>${ic('gauge',16)}Barometer</dt><dd>${WX.baro(sel.wx.p)}${sel.wx.pTrend!=null?`, ${WX.trend(sel.wx.pTrend)}`:''}</dd><dt>${ic('rain',16)}Rain chance</dt><dd>${sel.wx.prob??'—'}%</dd>${sel.wx.feels!=null?`<dt>${ic('temp',16)}Feels like</dt><dd>${Math.round(sel.wx.feels)}°F</dd>`:''}${sel.wx.rh!=null?`<dt>${ic('drop',16)}Humidity</dt><dd>${Math.round(sel.wx.rh)}%</dd>`:''}<dt>${ic('cloud',16)}Sky</dt><dd>${esc(WX.sky(sel.wx.code,sel.wx.cloud,WX.isNight(sel.t)).label)}</dd></dl>`:''}
           <div class="tiny muted" style="margin-top:10px">Percent = how much each factor counts for ${esc(sp.label.toLowerCase())}.</div></div>
         <div class="card" id="dialcard"><div class="hd"><h3>${ic('moon')} Moon and solunar</h3>${q('solunar')}</div>
           <svg id="dial" viewBox="0 0 280 280" style="width:min(100%,280px);display:block;margin:0 auto" role="img" aria-label="24-hour dial with daylight and solunar periods">${Draw.dial(day,280)}</svg>
@@ -95,12 +102,18 @@ Screens.forecast = { label:'Forecast',
       <div><label>Vs. yesterday</label>${opt('vsYesterday',[['colder','Colder'],['same','About the same'],['warmer','Warmer']])}</div>
       <div><label>Rain</label>${opt('rain',[['none','None'],['light','Light'],['heavy','Heavy']])}</div></div>
       <button style="margin-top:14px" data-retry>Try live weather again</button></div>`; },
+  bindCharts(){ $$('[data-wxc]').forEach(b=>b.onclick=()=>{ UIx.wxChart=b.dataset.wxc; const c=$('#wxcharts'); if (c){ c.outerHTML=WX.chartsCard(); this.bindCharts(); } }); },
   bind(){
+    this.bindCharts();
     const bk=$('[data-bk]'); if (bk) bk.onclick=()=>{ Backup.download().then(go); };
     const bs=$('[data-bksnooze]'); if (bs) bs.onclick=()=>{ S.backupSnooze=Date.now()+3*DAY; Store.save(); go(); };
     $$('[data-day]').forEach(b=>b.onclick=()=>{ const fromList=!!b.closest('#weekcard'); UIx.dayOff=+b.dataset.day; UIx.hour=null; go(); if (fromList) window.scrollTo({top:0,behavior:calm()?'auto':'smooth'}); });
     $$('[data-mw]').forEach(el=>el.onchange=()=>{ S.manualWx[el.dataset.mw]= el.type==='number'?+el.value:el.value; Store.save(); go(); });
+    $$('[data-sm]').forEach(b=>b.onclick=()=>{ UIx.stripMode=b.dataset.sm; go(); });
+    $$('[data-hr]').forEach(b=>b.onclick=()=>{ UIx.hour=+b.dataset.hr; go(); });
+    if (!UIx.alertsTried || Date.now()-UIx.alertsTried>15*6e4){ UIx.alertsTried=Date.now(); WX.loadAlerts().then(()=>{ if (WX.alerts.length && location.hash.replace('#','') in {'':1,forecast:1} && !$('.alert') && !$('.sheet')) go(); }); }
     const rt=$('[data-retry]'); if (rt) rt.onclick=async()=>{ rt.textContent='Trying…'; await Weather.load(true); go(); };
+    const hc=$('.hcell.on'); if (hc){ const p=hc.parentElement; p.scrollLeft=hc.offsetLeft-p.clientWidth/2+hc.clientWidth/2; }
     const s=$('#strip'), F=UIx.F; if (!s) return;
     const draw=()=>{ if (s.clientWidth<60) return; const W=s.clientWidth, H=s.clientHeight, pl=4, pb=22, bw=(W-pl*2)/24, d0=F.day.d0, X=t=>pl+(t-d0)/HOUR*bw, narrow=W<520;
       let g='';

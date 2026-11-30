@@ -23,11 +23,14 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.8',
+  version: '1.9',
   notes: [
-    'Sit planner: the Forecast and This week list now name the stand to sit, based on the forecast wind and how each stand has produced for you in that wind.',
-    'Range sessions (Range card tab): log where your groups really hit and Treeline finds your true velocity from all of them, with a chart of predicted vs. actual.',
-    'Mark a shot (In the stand screen): save the spot the animal stood, then use the recovery map to walk to it with GPS and mark blood or sign along the trail. "Found it" logs the harvest.'
+    'Weather, made clear: a Right now card (feels-like, wind arrow and gusts, barometer in inches with its trend, humidity, rain timing), a plain-English summary of your best sit, and a Weather to plan around list that calls out cold fronts, rain, gusts, frost and wind shifts.',
+    'Hour by hour now has a Weather view, the This week list shows each day\'s high/low, rain and wind, and new 3-day charts show temperature, barometer, wind and rain with your best sits shaded.',
+    'Official National Weather Service alerts for your spot appear at the top of the Forecast tab.',
+    'Sit planner: the Forecast and This week list name the stand to sit, based on the forecast wind and how each stand has produced for you in that wind.',
+    'Range sessions (Range card tab): log where your groups really hit and Treeline finds your true velocity from all of them.',
+    'Mark a shot (In the stand screen): save where the animal stood, then use the recovery map to walk to it with GPS and mark blood or sign along the trail.'
   ]
 };
 

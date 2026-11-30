@@ -141,3 +141,10 @@ body.night .top{display:none}
 body.night .alert{background:#2a1f12;color:#f4efe3}
 .seg.seg4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%}
 .seg.seg4 button{padding:0 6px;min-width:0}
+
+/* Interactive solunar dial */
+.dialctl{margin:6px 0 14px}
+.dialctl input[type=range]{flex:1;accent-color:var(--brassbg);min-height:36px}
+.dialtime{font-family:Oswald,sans-serif;font-size:30px;font-weight:600;text-align:center;margin-top:6px}
+.dialstat{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;padding:8px;border-radius:10px;background:var(--line);margin-top:4px}
+.dialstat.on{background:color-mix(in srgb,var(--brassbg) 35%,var(--panel))}

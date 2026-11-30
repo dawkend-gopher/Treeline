@@ -82,7 +82,10 @@ Screens.forecast = { label:'Forecast',
           ${sel.wx.src==='live'?`<dl class="kv small" style="margin-top:14px"><dt>${ic('temp',16)}Temp</dt><dd>${Math.round(sel.wx.temp)}°F</dd><dt>${ic('wind',16)}Wind</dt><dd>${Math.round(sel.wx.wind)} mph from ${compass(sel.wx.dir)}</dd><dt>${ic('gauge',16)}Barometer</dt><dd>${WX.baro(sel.wx.p)}${sel.wx.pTrend!=null?`, ${WX.trend(sel.wx.pTrend)}`:''}</dd><dt>${ic('rain',16)}Rain chance</dt><dd>${sel.wx.prob??'—'}%</dd>${sel.wx.feels!=null?`<dt>${ic('temp',16)}Feels like</dt><dd>${Math.round(sel.wx.feels)}°F</dd>`:''}${sel.wx.rh!=null?`<dt>${ic('drop',16)}Humidity</dt><dd>${Math.round(sel.wx.rh)}%</dd>`:''}<dt>${ic('cloud',16)}Sky</dt><dd>${esc(WX.sky(sel.wx.code,sel.wx.cloud,WX.isNight(sel.t)).label)}</dd></dl>`:''}
           <div class="tiny muted" style="margin-top:10px">Percent = how much each factor counts for ${esc(sp.label.toLowerCase())}.</div></div>
         <div class="card" id="dialcard"><div class="hd"><h3>${ic('moon')} Moon and solunar</h3>${q('solunar')}</div>
-          <svg id="dial" viewBox="0 0 280 280" style="width:min(100%,280px);display:block;margin:0 auto" role="img" aria-label="24-hour dial with daylight and solunar periods">${Draw.dial(day,280)}</svg>
+          <svg id="dial" viewBox="0 0 280 280" style="width:min(100%,280px);display:block;margin:0 auto;touch-action:none;cursor:grab" role="img" aria-label="24-hour dial with daylight and solunar periods. Drag around the dial or use the slider to pick a time.">${Draw.dial(day,280)}<g id="dialhand"></g></svg>
+          <div class="dialctl"><label for="dialt" class="small"><b>Pick a time</b> <span class="tiny muted">drag the slider or the dial</span></label>
+            <div class="row" style="gap:8px"><input type="range" id="dialt" min="0" max="1435" step="5" value="${this.dialMin(day)}" aria-label="Time of day">${UIx.dayOff===0?'<button class="ghost" data-dialnow style="min-height:38px;padding:0 12px">Now</button>':''}</div>
+            <div id="dialread" aria-live="polite"></div></div>
           <div class="small" style="text-align:center;margin:4px 0 12px"><b>${esc(day.moon.name)}</b> · ${rating} solunar day</div>
           <dl class="kv small">${day.periods.map(p=>`<dt>${p.kind==='major'?'Major (moon '+(p.cause==='over'?'overhead':'underfoot')+')':'Minor (moon'+(p.cause==='rise'?'rise':'set')+')'}</dt><dd>${fmtT(p.start)} – ${fmtT(p.end)}</dd>`).join('')||'<dt>No periods today</dt><dd></dd>'}</dl></div>
         <div class="card"><div class="hd"><h3>${ic('light')} Sun and legal light</h3>${q('legal')}</div><dl class="kv">
@@ -102,9 +105,45 @@ Screens.forecast = { label:'Forecast',
       <div><label>Vs. yesterday</label>${opt('vsYesterday',[['colder','Colder'],['same','About the same'],['warmer','Warmer']])}</div>
       <div><label>Rain</label>${opt('rain',[['none','None'],['light','Light'],['heavy','Heavy']])}</div></div>
       <button style="margin-top:14px" data-retry>Try live weather again</button></div>`; },
+  /* ---------- Interactive solunar dial: pick a time and see what's happening ---------- */
+  dialMin(day){ if (UIx.dialMin!=null && UIx.dialDay===day.d0) return UIx.dialMin;
+    const t = UIx.dayOff===0 ? Date.now() : (UIx.F&&UIx.F.best?UIx.F.best.start:day.d0+6*HOUR); return Math.max(0,Math.min(1435,Math.round((t-day.d0)/6e4/5)*5)); },
+  dialHand(day,min){
+    UIx.dialMin=min; UIx.dialDay=day.d0;
+    const t=day.d0+min*6e4, c=140, R=114, a=Math.PI/2+min/1440*2*Math.PI, pt=r=>[c+r*Math.cos(a), c+r*Math.sin(a)];
+    const [x1,y1]=pt(R-38), [x2,y2]=pt(R+10), [kx,ky]=pt(R);
+    const g=$('#dialhand'); if (g) g.innerHTML=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round"/><circle cx="${kx}" cy="${ky}" r="10" fill="var(--panel)" stroke="var(--ink)" stroke-width="3"/><circle cx="${kx}" cy="${ky}" r="3.5" fill="var(--ink)"/>`;
+    // What's happening at that moment
+    const P=day.periods, inP=P.find(p=>t>=p.start&&t<p.end), next=P.find(p=>p.start>t);
+    const pname=p=>p.kind==='major'?`Major period (moon ${p.cause==='over'?'overhead':'underfoot'})`:`Minor period (moon${p.cause==='rise'?'rise':'set'})`;
+    const dur=ms=>{ const m=Math.round(ms/6e4); return m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`; };
+    const light = day.sunrise&&t>=day.sunrise&&t<day.sunset ? 'Daylight' : day.legalStart&&t>=day.legalStart&&t<day.legalEnd ? 'Legal shooting light' : 'Dark, outside legal light';
+    const lastMoon=[...day.moonEv].filter(e=>e.t<=t&&(e.type==='rise'||e.type==='set')).pop(), moonUp=lastMoon?(lastMoon.type==='rise'?'Moon is up':lastMoon.type==='set'?'Moon is down':''):'';
+    const h=UIx.F&&UIx.F.hours[Math.min(23,Math.floor(min/60))], sc=h?h.score:null;
+    const r=$('#dialread'); if (!r) return;
+    r.innerHTML=`<div class="dialtime">${fmtT(t)}</div>
+      <div class="dialstat ${inP?'on':''}">${inP?`<b>${pname(inP)}</b><span class="tiny">until ${fmtT(inP.end)} (${dur(inP.end-t)} left)</span>`:next?`<b>Between periods</b><span class="tiny">next: ${pname(next).toLowerCase()} at ${fmtT(next.start)}, in ${dur(next.start-t)}</span>`:'<b>No more solunar periods today</b>'}</div>
+      <div class="small" style="margin-top:6px">${ic('light',16)} ${light}${moonUp?` · ${ic('moon',16)} ${moonUp}`:''}</div>
+      ${sc!=null?`<div class="why" style="grid-template-columns:7.5em minmax(0,1fr) 2.5em;margin-top:8px"><span class="small">Hunt score</span><div class="meter"><i style="width:${sc}%;background:${!h.legal?'var(--line)':'var(--green2)'}"></i></div><b>${sc}</b></div>`:''}`;
+  },
+  bindDial(){
+    const day=UIx.F&&UIx.F.day, sl=$('#dialt'), svg=$('#dial'); if (!day||!sl||!svg) return;
+    const set=m=>{ m=Math.max(0,Math.min(1435,Math.round(m/5)*5)); sl.value=m; this.dialHand(day,m); };
+    sl.oninput=()=>set(+sl.value);
+    const nb=$('[data-dialnow]'); if (nb) nb.onclick=()=>set((Date.now()-day.d0)/6e4);
+    // Drag around the dial: the angle from the center sets the time (midnight at the bottom, noon at the top)
+    const fromEvent=e=>{ const b=svg.getBoundingClientRect(), x=(e.clientX-b.left)/b.width*280-140, y=(e.clientY-b.top)/b.height*280-140;
+      let a=Math.atan2(y,x)-Math.PI/2; a=(a+4*Math.PI)%(2*Math.PI); return a/(2*Math.PI)*1440; };
+    let drag=false;
+    svg.onpointerdown=e=>{ drag=true; svg.setPointerCapture(e.pointerId); set(fromEvent(e)); };
+    svg.onpointermove=e=>{ if (drag) set(fromEvent(e)); };
+    svg.onpointerup=svg.onpointercancel=()=>{ drag=false; };
+    set(+sl.value);
+  },
   bindCharts(){ $$('[data-wxc]').forEach(b=>b.onclick=()=>{ UIx.wxChart=b.dataset.wxc; const c=$('#wxcharts'); if (c){ c.outerHTML=WX.chartsCard(); this.bindCharts(); } }); },
   bind(){
     this.bindCharts();
+    this.bindDial();
     const bk=$('[data-bk]'); if (bk) bk.onclick=()=>{ Backup.download().then(go); };
     const bs=$('[data-bksnooze]'); if (bs) bs.onclick=()=>{ S.backupSnooze=Date.now()+3*DAY; Store.save(); go(); };
     $$('[data-day]').forEach(b=>b.onclick=()=>{ const fromList=!!b.closest('#weekcard'); UIx.dayOff=+b.dataset.day; UIx.hour=null; go(); if (fromList) window.scrollTo({top:0,behavior:calm()?'auto':'smooth'}); });

@@ -5,7 +5,7 @@
    js/core.js ........ pure math: sun/moon, solunar, hunt score, ballistics
    js/util.js ........ small helpers, icons, default data
    js/data.js ........ saving, weather, factory ammo list
-   js/draw.js ........ drawings: moon dial, turret, deer, map
+   js/draw.js ........ drawings: moon dial, turret, target, deer, map
    js/ui.js .......... pop-up sheets, help tips, tours, first-run setup
    js/screens/*.js ... one file per screen (tab)
    js/main.js ........ tab bar, page switching, start-up
@@ -23,14 +23,10 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.9',
+  version: '1.10',
   notes: [
-    'Weather, made clear: a Right now card (feels-like, wind arrow and gusts, barometer in inches with its trend, humidity, rain timing), a plain-English summary of your best sit, and a Weather to plan around list that calls out cold fronts, rain, gusts, frost and wind shifts.',
-    'Hour by hour now has a Weather view, the This week list shows each day\'s high/low, rain and wind, and new 3-day charts show temperature, barometer, wind and rain with your best sits shaded.',
-    'Official National Weather Service alerts for your spot appear at the top of the Forecast tab.',
-    'Sit planner: the Forecast and This week list name the stand to sit, based on the forecast wind and how each stand has produced for you in that wind.',
-    'Range sessions (Range card tab): log where your groups really hit and Treeline finds your true velocity from all of them.',
-    'Mark a shot (In the stand screen): save where the animal stood, then use the recovery map to walk to it with GPS and mark blood or sign along the trail.'
+    'Moon and solunar dial: drag around the dial or use the slider to pick any time and see the solunar period, light, moon and hunt score at that moment.',
+    'Range card: the scope view shows a paper target again. Switch on "Show a deer and its vital zone" if you want the deer.'
   ]
 };
 
@@ -134,7 +130,7 @@ const TOURS = {
             {sel:'#stripcard',text:'Each bar is one hour. Taller is better. Brass bars are the best window. Tap any bar to see why it scored that way.'},
             {sel:'#dialcard',text:'The moon dial shows the whole day like a clock. Brass arcs are the solunar feeding periods; the lighter band is daylight.'}],
   locker:[{sel:'.card',text:'Your rifles live here. Each rifle holds its loads. The scope is sighted in with the load marked Zero load.'}],
-  range:[{sel:'#scopecard',text:'Slide the distance and watch the deer move away. The crosshair shows where to aim so the bullet lands in the vitals.'},
+  range:[{sel:'#scopecard',text:'Slide the distance and watch the target move away. The crosshair shows where to aim so the bullet lands on the center. Turn on the deer to see it against the vital zone.'},
          {sel:'#trajcard',text:'This is the bullet\'s path compared to your crosshair. Tap Fire to watch it fly.'}],
   zero:[{sel:'#tgtcard',text:'Shoot three shots, then tap where each one hit on this target. Your real target\'s grid matches the 1-inch squares.'},
         {sel:'#turrets',text:'Tap Show me and the turrets spin the exact number of clicks while the group slides onto the bullseye.'}],

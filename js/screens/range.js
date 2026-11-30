@@ -12,7 +12,8 @@ Screens.range = { label:'Range card',
     return `<div class="wrap"><h1>Range card</h1>${this.pickers(r,l)}
       ${l.id!==r.zeroLoadId?`<div class="warn" style="margin-top:14px">Your scope is zeroed with <b>${esc((loadOf(r,r.zeroLoadId)||{}).name)}</b>. Before shooting this load, dial <b>${dirWord(c.up,'UP','DOWN')}${c.right?`, ${dirWord(c.right,'RIGHT','LEFT')}`:''}</b> (${c.source==='confirmed'?'confirmed':'estimate'}). Everything below assumes that's done.</div>`:''}
       ${ok?`<div class="card" id="scopecard" style="margin-top:14px"><div class="hd"><h3>${ic('scope')} Through the scope</h3>${q('hold')}</div>
-        <div class="scopewrap"><svg id="scope" viewBox="-50 -50 100 100" role="img" aria-label="Scope view of a deer at the chosen distance"></svg></div>
+        <label class="small" style="justify-content:flex-start;gap:10px;margin:6px 0 4px"><input type="checkbox" data-vitals ${S.showVitals?'checked':''} style="width:24px;min-height:24px;flex:none"> Show a deer and its vital zone</label>
+        <div class="scopewrap"><svg id="scope" viewBox="-50 -50 100 100" role="img" aria-label="Scope view of ${S.showVitals?'a deer':'a target'} at the chosen distance"></svg></div>
         <div style="text-align:center;margin-top:8px"><div class="big" id="sv_main">—</div><div class="small muted" id="sv_sub"></div></div>
         <label for="sv_yd" style="justify-content:space-between">Distance <span id="sv_ydl" class="os" style="font-size:20px">${e.viewYd} yd</span></label>
         <input id="sv_yd" type="range" min="25" max="${e.max}" step="5" value="${e.viewYd}">
@@ -83,12 +84,12 @@ Screens.range = { label:'Range card',
     const row=tbl(r,l,e,[yd])[0]; if (!row) return;
     const fovIn=(105/+e.mag)*12*yd/100, k=100/fovIn;                // svg units per inch
     const hx=-row.driftIn, hy=-row.dropIn;                          // hold point relative to vitals (inches, y up)
-    // view is centered on the crosshair (the hold point); the deer sits offset from it
+    // view is centered on the crosshair (the hold point); the target (or deer) sits offset from it
     const T=`translate(${-hx*k} ${hy*k}) scale(${k})`;
     const up=Math.round(row.upClicks);
     svg.innerHTML=`<defs><clipPath id="lens"><circle r="49"/></clipPath></defs>
       <g clip-path="url(#lens)"><rect x="-50" y="-50" width="100" height="100" fill="var(--paper)"/>
-        <g transform="${T}">${Draw.deer()}<circle r="4.5" fill="none" stroke="var(--ox)" stroke-width="${0.8/k*3}" stroke-dasharray="${1.4/k*3} ${1/k*3}"/>
+        <g transform="${T}">${S.showVitals?`${Draw.deer()}<circle r="4.5" fill="none" stroke="var(--ox)" stroke-width="${0.8/k*3}" stroke-dasharray="${1.4/k*3} ${1/k*3}"/>`:Draw.target(fovIn)}
           <circle cx="${row.driftIn}" cy="${-row.dropIn}" r="${Math.max(1.2,2.2/k)}" fill="none" stroke="var(--ink)" stroke-width="${.6/k*2}"/>
           <circle r="${Math.max(1,1.8/k)}" fill="var(--brassbg)" stroke="#1b1708" stroke-width="${.4/k*2}" class="pop"/></g>
         ${this.reticleSVG(r,yd,k)}</g>
@@ -97,7 +98,7 @@ Screens.range = { label:'Range card',
     $('#sv_main').textContent = hIn<0.75 ? 'Aim dead-on' : `Hold ${r1(hIn)}" ${row.dropIn<0?'high':'low'}`;
     $('#sv_sub').textContent = `${yd} yd · or dial ${up===0?'nothing':`${up>0?'UP':'DOWN'} ${Math.abs(up)} clicks`} (${r1(holdU)} ${r.clickUnit})${Math.abs(row.driftIn)>=0.75?` · wind ${r1(Math.abs(row.driftIn))}" ${row.driftIn<0?'left: hold right':'right: hold left'}`:''}`;
     const hm=holdMarks(r,-row.dropIn,yd), wm=holdMarks(r,-row.driftIn,yd);
-    const mt=$('#sv_marks'); if (mt) mt.textContent = hm ? `Reticle: ${marksText(hm, hm.units>0?'below center':'above center')} on the vitals${wm&&Math.abs(wm.marks)>=.25?` · wind: hold ${r1(Math.abs(wm.marks))} marks ${wm.units>0?'right':'left'}`:''}` : '';
+    const mt=$('#sv_marks'); if (mt) mt.textContent = hm ? `Reticle: ${marksText(hm, hm.units>0?'below center':'above center')} ${S.showVitals?'on the vitals':'on your aim point'}${wm&&Math.abs(wm.marks)>=.25?` · wind: hold ${r1(Math.abs(wm.marks))} marks ${wm.units>0?'right':'left'}`:''}` : '';
     $('#sv_ydl').textContent=`${yd} yd`;
   },
   traj(fire){
@@ -135,6 +136,7 @@ Screens.range = { label:'Range card',
       const v=Math.round((lo+hi)/2);
       out.innerHTML=`Your load is really doing about <b>${v} fps</b> (${v>=base?'+':''}${v-base} vs. ${base}). <button class="pri" data-savetrue="${v}" style="margin-top:8px">Use ${v} fps</button>`;
       out.querySelector('[data-savetrue]').onclick=()=>{ l.mvTrued=v; Store.save(); toast('Trued velocity saved'); go(); }; };
+    const vt=$('[data-vitals]'); if (vt) vt.onchange=()=>{ S.showVitals=vt.checked; Store.save(); this.scope(); $('#scope').setAttribute('aria-label',`Scope view of ${S.showVitals?'a deer':'a target'} at the chosen distance`); };
     RangeLog.bind();
     const ut=$('[data-untrue]'); if (ut) ut.onclick=()=>{ delete curLoad().mvTrued; Store.save(); go(); };
     this.scope();

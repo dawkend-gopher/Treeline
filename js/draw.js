@@ -28,6 +28,14 @@ const Draw = {
       <g class="tg" id="${id}" style="transform-origin:65px 65px">${t}<circle cx="65" cy="65" r="30" fill="#1f3a2b" stroke="#2f5a43"/><circle cx="65" cy="12" r="4" fill="#ff6b1a"/></g>
       <path d="M65 0v10" stroke="#f4efe3" stroke-width="3"/><text x="65" y="70" text-anchor="middle" font-family="Oswald, Arial Narrow, sans-serif" font-size="16" fill="#f4efe3">${label}</text></svg>`;
   },
+  // Sight-in target in inches, center at (0,0): 1" grid, rings every 2", orange center dot.
+  // fieldIn = how many inches the scope shows across; the board grows with distance (like a bigger board at
+  // longer range) but stays true to scale, with ring spacing labeled in inches.
+  target(fieldIn=60){ const step=[1,2,3,5,10,20,25,50].find(v=>v>=fieldIn/40)||50, half=Math.max(11,Math.round(fieldIn*.4/step)*step||step*5), u=Math.max(.04,half/250), n=Math.floor(half/step);
+    let g=`<rect x="${-half}" y="${-half}" width="${half*2}" height="${half*2}" fill="#fbf8f0" stroke="#8b8f87" stroke-width="${u*2}"/>`;
+    for (let i=-n;i<=n;i++){ const v=i*step; g+=`<line x1="${v}" x2="${v}" y1="${-half}" y2="${half}" stroke="#9fb3a6" stroke-width="${u}"/><line y1="${v}" y2="${v}" x1="${-half}" x2="${half}" stroke="#9fb3a6" stroke-width="${u}"/>`; }
+    for (let k=Math.min(n,6);k>=1;k--){ const r=k*step; g+=`<circle r="${r}" fill="none" stroke="#2b3a31" stroke-width="${u*2.5}"/>${k<=4?`<text x="${r*.71+u*6}" y="${r*.71+half*.04}" font-size="${half*.045}" fill="#2b3a31" font-weight="600">${r}"</text>`:''}`; }
+    return g+`<circle r="${Math.max(1,step*.45)}" fill="#ff6b1a"/><circle r="${Math.max(.18,step*.08)}" fill="#1b2620"/>`; },
   // Simple side-view deer in inches, vitals at (0,0), y up. Returned as SVG in a group you scale.
   deer(){
     return `<g fill="var(--deer)">

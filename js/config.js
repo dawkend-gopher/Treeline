@@ -25,6 +25,8 @@
 const RELEASE = {
   version: '1.10',
   notes: [
+    'Under the hood (bottom of the Range card tab): an animated flight path for your load, how Treeline does the math step by step, how far off each distance could be, and confidence ratings.',
+    'The range card picture button now sits right on the range card, and Show me replays the turret animation every time.',
     'Moon and solunar dial: drag around the dial or use the slider to pick any time and see the solunar period, light, moon and hunt score at that moment.',
     'Range card: the scope view shows a paper target again. Switch on "Show a deer and its vital zone" if you want the deer.'
   ]
@@ -101,6 +103,7 @@ const CONFIG = {
 
 /* Help tips: the "?" buttons. Edit the words freely. pic = which drawing to show. */
 const TIPS = {
+  uncert:{t:'How far off could it be?', b:'Treeline re-runs your trajectory with the speed a little faster, the BC a little lower, and the wind call a little off, then shows how far the impact moves at each distance. It\'s an estimate of typical error, not a guarantee. The speed numbers assumed are about 15 fps if trued, 20 if chronographed, 60 for a barrel-adjusted box speed and 75 for a plain box speed.'},
   groups:{t:'Range sessions', b:'Shoot a group at a known distance and measure how far its center landed above or below your aim. Log a few at different distances (200, 300, 400 yd are ideal). Treeline finds the velocity that makes its predictions match all of them, which is more reliable than truing from a single shot. If you dialed elevation for a group, enter the clicks so they can be accounted for.'},
   shotmark:{t:'Marking a shot', b:'Right after the shot, while you still have the spot fixed: face where the animal stood, tap "Use phone compass" (or pick a direction), enter the distance from your rangefinder or best guess, and save. Treeline puts a pin where the animal was, so you can walk to it later even in thick cover or after dark. Add blood or sign along the way to build a trail on the map.'},
   score:{t:'Hunt score',b:'A 0–100 blend of light, solunar timing, barometer, wind, temperature trend and rain, weighted for the animal you picked. It comes from common hunting wisdom, not lab science.'},

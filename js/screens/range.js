@@ -23,7 +23,9 @@ Screens.range = { label:'Range card',
         <div class="tiny muted" style="margin-top:10px">Wind: ${e.windMph} mph from ${e.windClock} o'clock. The brass dot is where the bullet lands when you hold as shown. The hollow ring is where it would land if you aimed dead-on.</div></div>
       <div class="card" id="trajcard"><div class="hd"><h3>${ic('arc')} Bullet path</h3><button class="brass" data-fire>Fire</button></div>
         <div class="fig" style="height:210px"><svg id="traj" role="img" aria-label="Bullet path chart"></svg></div></div>
-      <div class="card"><div class="tablewrap"><table><thead><tr><th>Yards</th><th>Path (in)</th><th>Dial</th><th>Hold ${u}</th>${reticleOf(r).unit?'<th>Marks</th>':''}<th>Wind (in)</th><th>Wind dial</th><th>fps</th><th>ft-lb</th></tr></thead><tbody>
+      <div class="card" id="cardtable"><div class="hd"><h3>${ic('arc')} Your range card</h3></div>
+        ${!ON_CLAUDE?`<button class="brass wide" data-card style="margin:8px 0 12px;min-height:54px;font-size:17px">${ic('down',20)} Save range card as a picture</button>`:''}
+        <div class="tablewrap"><table><thead><tr><th>Yards</th><th>Path (in)</th><th>Dial</th><th>Hold ${u}</th>${reticleOf(r).unit?'<th>Marks</th>':''}<th>Wind (in)</th><th>Wind dial</th><th>fps</th><th>ft-lb</th></tr></thead><tbody>
         ${rows.map(x=>{ const up=Math.round(x.upClicks), wd=Math.round(x.windClicks); return `<tr class="${x.yd===+r.zeroYd?'hl':''}"><td><b>${x.yd}</b></td><td>${x.dropIn>0?'+':''}${r1(x.dropIn)}</td><td>${up===0?'—':`${up>0?'UP':'DN'} ${Math.abs(up)}`}</td><td>${r1(Math.abs(x.holdUnits))} ${x.holdUnits>0.05?'high':x.holdUnits<-0.05?'low':''}</td>${reticleOf(r).unit?`<td>${(()=>{ const hm=holdMarks(r,-x.dropIn,x.yd); return hm&&Math.abs(hm.marks)>=.25?`${r1(Math.abs(hm.marks))}${hm.units<0?' above':''}`:'—'; })()}</td>`:''}<td>${r1(Math.abs(x.driftIn))} ${x.driftIn<0?'L':x.driftIn>0?'R':''}</td><td>${wd===0?'—':`${wd>0?'R':'L'} ${Math.abs(wd)}`}</td><td>${Math.round(x.v)}</td><td>${Math.round(x.energy)}</td></tr>`; }).join('')}
       </tbody></table></div><div class="tiny muted" style="margin-top:8px">Path: + means above the crosshair. Dial = clicks so the crosshair is dead-on. Hold = aim that far high or low instead.</div></div>`
       :`<div class="warn" style="margin-top:14px">Add a BC and velocity to this load in the Locker to see where it hits. ${q('bc')}</div>`}
@@ -34,7 +36,7 @@ Screens.range = { label:'Range card',
         <div class="seg" style="margin-top:8px"><button class="${UIx.trDir!=='high'?'on':''}" data-trd="low">Low</button><button class="${UIx.trDir==='high'?'on':''}" data-trd="high">High</button></div>
         <div class="row" style="margin-top:12px"><button class="brass" data-true>Calculate</button>${+l.mvTrued>0?`<button class="ghost" data-untrue>Clear trued speed</button>`:''}</div><div id="trout" class="small" style="margin-top:8px"></div></div>`:''}
       ${ok?RangeLog.card(r,l):''}
-      <div class="row" style="margin-bottom:14px"><a href="#zero" style="text-decoration:none"><button>${ic('target',18)} Sight-in helper</button></a>${ok&&!ON_CLAUDE?`<button class="brass" data-card>${ic('arc',18)} Save range card image</button>`:''}</div>
+      <div class="row" style="margin-bottom:14px"><a href="#zero" style="text-decoration:none"><button>${ic('target',18)} Sight-in helper</button></a></div>
       <div class="card"><h3>${ic('wind')} Conditions</h3><div class="f2">${field('windMph','Wind (mph)',1)}${field('windClock',"From (o'clock)",1)}${field('tempF','Temp (°F)',1)}${field('altFt','Elevation (ft)',50)}${field('inclineDeg','Shot angle (°)',1)}${field('step','Row every (yd)',5)}${field('max','Out to (yd)',25)}</div>
         <div class="tiny muted" style="margin-top:8px">12 o'clock is wind in your face, 3 is from the right, 9 from the left. Use shot angle for tree-stand or hill shots.</div></div></div>`;
   },

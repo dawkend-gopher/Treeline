@@ -52,8 +52,11 @@ Screens.zero = { label:'Sight-in', st:{yd:100, vIn:0, vDir:'low', hIn:0, hDir:'l
       s.onclick=e=>{ const pt=s.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; const p=pt.matrixTransform(s.getScreenCTM().inverse());
         if (UIx.holes.length>=10) UIx.holes.shift(); UIx.holes.push({x:+p.x.toFixed(2), y:+(-p.y).toFixed(2)}); go(); }; }
     const sh=$('[data-show]'); if (sh) sh.onclick=()=>{ const o=this.offsets(); if (!o) return; const c=this.clicks(o,r), per=360/CONFIG.clicksPerTurn;
-      const E=$('#tgE'), W=$('#tgW'); if (E) E.style.transform=`rotate(${-c.up*per}deg)`; if (W) W.style.transform=`rotate(${-c.right*per}deg)`;
-      const H=$('#holes'); if (H) H.style.transform=`translate(${-o.h}px, ${o.v}px)`;
+      const E=$('#tgE'), W=$('#tgW'), H=$('#holes');
+      // Snap everything back to the start without animating, then play the turn again (so Show me always replays).
+      [E,W,H].forEach(el=>{ if (el){ el.style.transition='none'; el.style.transform=''; } }); void document.body.offsetHeight;
+      [E,W,H].forEach(el=>{ if (el) el.style.transition=''; });
+      requestAnimationFrame(()=>{ if (E) E.style.transform=`rotate(${-c.up*per}deg)`; if (W) W.style.transform=`rotate(${-c.right*per}deg)`; if (H) H.style.transform=`translate(${-o.h}px, ${o.v}px)`; });
       const count=(el,n,pos,neg)=>{ if (!el||n===0) return; const t0=performance.now(), dur=calm()?1:1100;
         const f=now=>{ const k=Math.min(1,(now-t0)/dur); el.textContent=`${n>0?pos:neg} ${Math.round(Math.abs(n)*k)}`; if (k<1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
       count($('#cE'),c.up,'UP','DOWN'); count($('#cW'),c.right,'RIGHT','LEFT');

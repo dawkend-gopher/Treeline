@@ -25,6 +25,7 @@
 const RELEASE = {
   version: '1.10',
   notes: [
+    'Rifle locker redesign: loads are big easy-to-read tiles. Tap one to select it, with clear Sight in and Edit buttons.',
     'Under the hood (bottom of the Range card tab): an animated flight path for your load, how Treeline does the math step by step, how far off each distance could be, and confidence ratings.',
     'The range card picture button now sits right on the range card, and Show me replays the turret animation every time.',
     'Moon and solunar dial: drag around the dial or use the slider to pick any time and see the solunar period, light, moon and hunt score at that moment.',

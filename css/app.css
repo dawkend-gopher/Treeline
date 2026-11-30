@@ -183,3 +183,28 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .uh-draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:uhdraw 1.6s ease-out forwards}
 @keyframes uhdraw{to{stroke-dashoffset:0}}
 @media(prefers-reduced-motion:reduce){.uh-draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}}
+
+/* Locker */
+.rcard.inuse{border:2px solid var(--brassbg)}
+.rc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rc-head h2{margin:0}
+.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.rc-chips span{font-size:14px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.rc-label{font-family:Oswald,sans-serif;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.ltile{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;cursor:pointer;background:var(--panel);transition:border-color .2s}
+.ltile.sel{border:2px solid var(--green2);box-shadow:0 0 0 3px color-mix(in srgb,var(--green2) 20%,transparent)}
+.lt-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.lt-name{font-weight:700;font-size:19px;line-height:1.25}
+.lt-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.badge.sel{background:var(--green2);color:#fff;display:inline-flex;align-items:center;gap:4px}
+.lt-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.lt-stats div{display:flex;flex-direction:column;padding:8px;border-radius:10px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.lt-stats b{font-size:19px;font-variant-numeric:tabular-nums}
+.lt-stats span{font-size:12px;color:var(--muted);line-height:1.25}
+.lt-switch{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;border-left:4px solid var(--brassbg);background:color-mix(in srgb,var(--brassbg) 14%,transparent)}
+.lt-switch b{font-size:18px}
+.lt-zero{display:flex;align-items:center;gap:8px;font-size:15px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--green2) 14%,transparent)}
+.lt-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.lt-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;width:100%}
+.lt-actions button svg,.rcard button svg{flex:none}
+.addtile{width:100%;min-height:54px;border:2px dashed var(--line);background:transparent;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}

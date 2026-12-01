@@ -23,9 +23,10 @@ Screens.range = { label:'Range card',
         <div class="tiny muted" style="margin-top:10px">Wind: ${e.windMph} mph from ${e.windClock} o'clock. The brass dot is where the bullet lands when you hold as shown. The hollow ring is where it would land if you aimed dead-on.</div></div>
       <div class="card" id="trajcard"><div class="hd"><h3>${ic('arc')} Bullet path</h3><button class="brass" data-fire>Fire</button></div>
         <div class="fig" style="height:210px"><svg id="traj" role="img" aria-label="Bullet path chart"></svg></div></div>
+      ${ok?this.huntCard(r,l):''}
       <div class="card" id="cardtable"><div class="hd"><h3>${ic('arc')} Your range card</h3></div>
         ${!ON_CLAUDE?`<button class="brass wide" data-card style="margin:8px 0 12px;min-height:54px;font-size:17px">${ic('down',20)} Save range card as a picture</button>`:''}
-        <div class="tablewrap"><table><thead><tr><th>Yards</th><th>Path (in)</th><th>Dial</th><th>Hold ${u}</th>${reticleOf(r).unit?'<th>Marks</th>':''}<th>Wind (in)</th><th>Wind dial</th><th>fps</th><th>ft-lb</th></tr></thead><tbody>
+        <div class="tablewrap"><table><thead><tr><th>Yards</th><th>Path (in)</th><th>Dial</th><th>Hold ${u}</th>${reticleOf(r).unit?'<th>Marks</th>':''}<th>Drift (in)</th><th>Wind dial</th><th>fps</th><th>ft-lb</th></tr></thead><tbody>
         ${rows.map(x=>{ const up=Math.round(x.upClicks), wd=Math.round(x.windClicks); return `<tr class="${x.yd===+r.zeroYd?'hl':''}"><td><b>${x.yd}</b></td><td>${x.dropIn>0?'+':''}${r1(x.dropIn)}</td><td>${up===0?'—':`${up>0?'UP':'DN'} ${Math.abs(up)}`}</td><td>${r1(Math.abs(x.holdUnits))} ${x.holdUnits>0.05?'high':x.holdUnits<-0.05?'low':''}</td>${reticleOf(r).unit?`<td>${(()=>{ const hm=holdMarks(r,-x.dropIn,x.yd); return hm&&Math.abs(hm.marks)>=.25?`${r1(Math.abs(hm.marks))}${hm.units<0?' above':''}`:'—'; })()}</td>`:''}<td>${r1(Math.abs(x.driftIn))} ${x.driftIn<0?'L':x.driftIn>0?'R':''}</td><td>${wd===0?'—':`${wd>0?'R':'L'} ${Math.abs(wd)}`}</td><td>${Math.round(x.v)}</td><td>${Math.round(x.energy)}</td></tr>`; }).join('')}
       </tbody></table></div><div class="tiny muted" style="margin-top:8px">Path: + means above the crosshair. Dial = clicks so the crosshair is dead-on. Hold = aim that far high or low instead.</div></div>`
       :`<div class="warn" style="margin-top:14px">Add a BC and velocity to this load in the Locker to see where it hits. ${q('bc')}</div>`}
@@ -38,9 +39,29 @@ Screens.range = { label:'Range card',
       ${ok?RangeLog.card(r,l):''}
       ${ok?Explain.card(r,l):''}
       <div class="row" style="margin-bottom:14px"><a href="#zero" style="text-decoration:none"><button>${ic('target',18)} Sight-in helper</button></a></div>
-      <div class="card"><h3>${ic('wind')} Conditions</h3><div class="f2">${field('windMph','Wind (mph)',1)}${field('windClock',"From (o'clock)",1)}${field('tempF','Temp (°F)',1)}${field('altFt','Elevation (ft)',50)}${field('inclineDeg','Shot angle (°)',1)}${field('step','Row every (yd)',5)}${field('max','Out to (yd)',25)}</div>
-        <div class="tiny muted" style="margin-top:8px">12 o'clock is wind in your face, 3 is from the right, 9 from the left. Use shot angle for tree-stand or hill shots.</div></div></div>`;
+      <div class="card"><h3>${ic('wind')} Conditions</h3><div class="f2">${field('windMph','Wind (mph)',1)}${field('windClock',"From (o'clock)",1)}${field('tempF','Temp (°F)',1)}${field('altFt','Elevation (ft)',50)}${field('pressIn','Barometer at your spot (inHg)',.01)}${field('rh','Humidity (%)',5)}${field('inclineDeg','Shot angle (°)',1)}${field('step','Row every (yd)',5)}${field('max','Out to (yd)',25)}</div>
+        <div class="row" style="margin-top:10px">${Weather.status==='live'||Weather.status==='cached'?`<button data-usewx>${ic('cloud',18)} Use today's weather</button>`:''}</div>
+        <label class="small" style="justify-content:flex-start;gap:10px;margin-top:10px"><input type="checkbox" data-extras ${e.extras!==false?'checked':''} style="width:24px;min-height:24px;flex:none"> Include spin drift, earth's rotation and crosswind jump ${q('extras')}</label>
+        <div class="tiny muted" style="margin-top:8px">12 o'clock is wind in your face, 3 is from the right, 9 from the left. Use shot angle for tree-stand or hill shots. Leave the barometer empty to use standard air for your elevation. It's the pressure where you are, not the "sea-level" number on TV, so "Use today's weather" converts it for you.</div></div></div>`;
   },
+  /* ---------- Hunting ranges: point-blank and ethical range, on one distance bar ---------- */
+  huntCard(r,l){
+    const m=Hunting.mpbr(r,l), e=Hunting.ethical(r,l); if (!m||!e) return '';
+    const max=Math.max(400, Math.min(800, Math.ceil(Math.max(e.lim.yd, (m.best&&m.best.far)||0, m.cur.far||0)/100)*100+100)), X=yd=>Math.min(100,yd/max*100);
+    const band=(a,b,c,lab)=>a!=null&&b!=null&&b>a?`<i style="left:${X(a)}%;width:${X(b)-X(a)}%;background:${c}" title="${lab}"></i>`:'';
+    const ticks=[...Array(max/100+1)].map((_,i)=>`<span style="left:${X(i*100)}%">${i*100}</span>`).join('');
+    const cur=m.cur, b=m.best;
+    return `<div class="card" id="huntcard"><div class="hd"><h3>${ic('target')} Hunting ranges</h3></div>
+      <div class="hrbar" role="img" aria-label="Distance bar: point-blank range and ethical range">${cur.ok?band(cur.near,cur.far,'var(--green2)','Point-blank range'):''}${band(e.lim.yd,max,'color-mix(in srgb,var(--ox) 55%,transparent)','Past ethical range')}<b style="left:${X(e.lim.yd)}%"></b></div>
+      <div class="hrticks">${ticks}</div>
+      <div class="hrgrid">
+        <div><div class="tiny muted">Point-blank range ${q('pbr')}</div>${cur.ok?`<div class="big">${cur.near<=15?`Out to ${cur.far}`:`${cur.near}–${cur.far}`} yd</div><div class="small">Hold dead-on with your ${r.zeroYd} yd zero</div>`
+          :`<div class="small"><b>Your ${r.zeroYd} yd zero rises ${r1(cur.peak)}" above the crosshair</b>, more than half your ${Hunting.vital()}" zone.</div>`}</div>
+        <div><div class="tiny muted">Ethical range ${q('ethicalr')}</div><div class="big" style="color:var(--ox)">${e.lim.yd>=1000?'1,000+':e.lim.yd} yd</div><div class="small">Limit: ${esc(e.lim.why)}</div></div></div>
+      ${b&&b.zero!==+r.zeroYd&&b.far>(cur.ok?cur.far:0)+10?`<div class="callout small" style="margin-top:10px">Zero at <b>${b.zero} yd</b> instead and you can hold dead-on <b>${b.near<=15?`out to ${b.far} yd`:`from ${b.near} to ${b.far} yd`}</b> (the bullet peaks ${r1(b.peak)}" high in between).</div>`:''}
+      ${e.needsV?`<div class="small muted" style="margin-top:8px">Add this bullet's minimum expansion speed to the load (Locker → Edit) for a better ethical range.</div>`:''}
+      <div class="f2" style="margin-top:10px"><div><label for="h_vital">Vital zone (in)</label><select id="h_vital" data-hunt="vitalIn">${[4,6,8,10,12].map(v=>`<option ${v===Hunting.vital()?'selected':''}>${v}</option>`).join('')}</select></div>
+        <div><label for="h_e">Energy guideline (ft-lb)</label><input id="h_e" data-hunt="minEnergy" type="number" inputmode="numeric" step="100" value="${Hunting.minEnergy()}"></div></div></div>`; },
   // Crosshair: plain duplex, or thin lines with hash marks spaced by the reticle's value at this distance.
   reticleSVG(r,yd,k){
     const t=reticleOf(r);
@@ -123,7 +144,7 @@ Screens.range = { label:'Range card',
       requestAnimationFrame(stepF); }
   },
   bind(){
-    $$('[data-env]').forEach(el=>el.onchange=()=>{ S.env[el.dataset.env]=+el.value; if (S.env.step<5) S.env.step=5; if (S.env.max<50) S.env.max=50; Store.save(); go(); });
+    $$('[data-env]').forEach(el=>el.onchange=()=>{ S.env[el.dataset.env]=el.value===''?'':+el.value; if (S.env.step<5) S.env.step=5; if (S.env.max<50) S.env.max=50; Store.save(); go(); });
     $$('[data-pick]').forEach(el=>el.onchange=()=>{ if (el.dataset.pick==='rifle') S.activeRifleId=el.value; else rifle().activeLoadId=el.value; Store.save(); go(); });
     $$('[data-mag]').forEach(b=>b.onclick=()=>{ S.env.mag=+b.dataset.mag; $$('[data-mag]').forEach(x=>x.classList.toggle('on',x===b)); Store.save(); this.scope(); });
     const sl=$('#sv_yd'); if (sl){ sl.oninput=()=>{ S.env.viewYd=+sl.value; this.scope(); this.traj(false); }; sl.onchange=()=>Store.save(); }
@@ -141,6 +162,13 @@ Screens.range = { label:'Range card',
       out.querySelector('[data-savetrue]').onclick=()=>{ l.mvTrued=v; Store.save(); toast('Trued velocity saved'); go(); }; };
     const vt=$('[data-vitals]'); if (vt) vt.onchange=()=>{ S.showVitals=vt.checked; Store.save(); this.scope(); $('#scope').setAttribute('aria-label',`Scope view of ${S.showVitals?'a deer':'a target'} at the chosen distance`); };
     RangeLog.bind();
+    $$('[data-hunt]').forEach(el=>el.onchange=()=>{ S[el.dataset.hunt]=+el.value||undefined; Store.save(); go(); });
+    const ex=$('[data-extras]'); if (ex) ex.onchange=()=>{ S.env.extras=ex.checked; Store.save(); go(); };
+    const uw=$('[data-usewx]'); if (uw) uw.onclick=()=>{ const w=Weather.at(Date.now()); if (w.p==null){ toast('No weather loaded'); return; }
+      // Sea-level pressure → pressure at your elevation (hypsometric formula).
+      const h=(+S.env.altFt||0)*.3048, Tc=(w.temp-32)*5/9, st=w.p*Math.pow(1-0.0065*h/(Tc+0.0065*h+273.15),5.257);
+      S.env.tempF=Math.round(w.temp); S.env.pressIn=Math.round(st*0.02953*100)/100; if (w.rh!=null) S.env.rh=Math.round(w.rh); Store.save();
+      toast(`Using ${S.env.tempF}°F, ${S.env.pressIn} inHg, ${S.env.rh}% humidity`); go(); };
     const uh=$('#underhood'); if (uh) uh.ontoggle=()=>{ UIx.uhOpen=uh.open; };
     const ut=$('[data-untrue]'); if (ut) ut.onclick=()=>{ delete curLoad().mvTrued; Store.save(); go(); };
     this.scope();

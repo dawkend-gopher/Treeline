@@ -135,21 +135,41 @@ const Ballistics = (() => {
   function cd(tbl,m){ if (m<=tbl[0][0]) return tbl[0][1];
     for (let i=1;i<tbl.length;i++) if (m<=tbl[i][0]){ const [a,ca]=tbl[i-1],[b,cb]=tbl[i]; return ca+(cb-ca)*(m-a)/(b-a); }
     return tbl[tbl.length-1][1]; }
-  function atmos(tempF,altFt){ const P=29.92*Math.pow(1-6.8753e-6*altFt,5.2559), T=tempF+459.67;
-    return {dens:(P/29.92)*(518.67/T), sound:49.0223*Math.sqrt(T)}; }
+  /* Air. The drag constant 2.08551e-4 already contains sea-level standard air density (1.2250 kg/m³ =
+     0.0764742 lb/ft³), so density is measured relative to that. Manufacturers' published tables use "Army
+     Standard Metro" air (59°F, 29.53 inHg, 78% humidity), which works out about 1.8% thinner. pressIn = station pressure (what a barometer at your spot reads, not the TV
+     "sea-level" number); left empty, the standard pressure for your elevation is used. Humidity makes air slightly
+     LESS dense (water vapor is lighter than dry air). */
+  function rho(tempF,pIn,rh){ const Tc=(tempF-32)*5/9, TK=Tc+273.15, P=pIn*33.8639, es=6.1078*Math.pow(10,7.5*Tc/(237.3+Tc)), pv=Math.min(P*.99,(rh/100)*es);
+    return ((P-pv)*100)/(287.058*TK) + (pv*100)/(461.495*TK); }
+  const RHO_REF=1.2250;   // kg/m³, matches the drag constant
+  const stdPress=altFt=>29.92*Math.pow(1-6.8753e-6*(+altFt||0),5.2559);
+  function atmos(tempF,altFt,pressIn,rh){ const P=+pressIn>0?+pressIn:stdPress(altFt), T=tempF+459.67, h=rh==null||rh===''?50:+rh;
+    return {dens:rho(tempF,P,h)/RHO_REF, sound:49.0223*Math.sqrt(T), pressIn:P, rh:h}; }
+  // Bullet diameter (inches) from the caliber name, for the stability (spin drift) math.
+  function diameter(cal){ const c=String(cal||'').toLowerCase();
+    const T=[[/\b(22|223|5\.56|22-250|204)/,.224],[/\b(243|6mm|6 ?creed|6\.?arc)/,.243],[/\b25/,.257],[/6\.5|260|264/,.264],[/\b(270|6\.8)/,.277],[/\b(7mm|280|7-08|7 ?prc|284)/,.284],
+      [/\b(308|30-06|30 ?06|300|30-30|7\.62x51|30 ?nosler|30 ?prc)/,.308],[/7\.62x39|303/,.311],[/338/,.338],[/35|358/,.358],[/375/,.375],[/45-70|458/,.458]];
+    for (const [re,d] of T) if (re.test(c)) return d; return null; }
+  /* Gyroscopic stability (Miller formula). Needs twist (inches per turn), bullet weight, diameter and length.
+     Returns null when something is missing; callers then assume a typical 1.5. */
+  function stability(o){ const tw=+o.twist, d=+o.diam, L=+o.bulletLen, m=+o.grains; if (!(tw>0&&d>0&&L>0&&m>0)) return null;
+    const t=tw/d, l=L/d, sg=30*m/(t*t*d*d*d*l*(1+l*l));
+    return sg*Math.cbrt((+o.mv||2800)/2800)*((+o.tempF+460)/519)*(29.92/(+o.pressIn||29.92)); }
   // Fly one bullet. Returns samples at each requested yardage. Distances in feet internally.
   function fly(o,angle,yards){
-    const at=atmos(o.tempF,o.altFt), tbl=o.model==='G7'?G7:G1, g=32.174*Math.cos((o.inclineDeg||0)*DEG);
+    const at=atmos(o.tempF,o.altFt,o.pressIn,o.rh), tbl=o.model==='G7'?G7:G1, g=32.174*Math.cos((o.inclineDeg||0)*DEG);
     const want=[...yards].sort((a,b)=>a-b), res=[]; let i=0;
     let x=0,y=-o.sightIn/12,z=0,vx=o.mv*Math.cos(angle),vy=o.mv*Math.sin(angle),vz=0,t=0;
     const wz=-(o.crossMph||0)*1.46667; // wind from the right (+) pushes the bullet left (-)
     while (i<want.length){
       const rx=vx, ry=vy, rz=vz-wz, sp=Math.hypot(rx,ry,rz);
       if (sp<100 || t>10) break;
-      const k=at.dens*cd(tbl,sp/at.sound)*2.08551e-4/o.bc, dt=1/sp;
-      const px=x,py=y,pz=z,pv=Math.hypot(vx,vy,vz),pt=t;
-      vx-=k*sp*rx*dt; vy-=(k*sp*ry+g)*dt; vz-=k*sp*rz*dt;
-      x+=vx*dt; y+=vy*dt; z+=vz*dt; t+=dt;
+      // Midpoint (2nd-order) step of about one foot: drag at the start predicts the half-step, drag there drives the full step.
+      const dt=1/sp, px=x,py=y,pz=z,pv=Math.hypot(vx,vy,vz),pt=t;
+      const acc=(ux,uy,uz)=>{ const qx=ux, qy=uy, qz=uz-wz, q=Math.hypot(qx,qy,qz), k=at.dens*cd(tbl,q/at.sound)*2.08551e-4/o.bc; return [-k*q*qx, -k*q*qy-g, -k*q*qz]; };
+      const a1=acc(vx,vy,vz), mx=vx+a1[0]*dt/2, my=vy+a1[1]*dt/2, mz=vz+a1[2]*dt/2, a2=acc(mx,my,mz);
+      x+=mx*dt; y+=my*dt; z+=mz*dt; vx+=a2[0]*dt; vy+=a2[1]*dt; vz+=a2[2]*dt; t+=dt;
       while (i<want.length && x>=want[i]*3){
         const f=(want[i]*3-px)/(x-px), v=pv+(Math.hypot(vx,vy,vz)-pv)*f;
         res.push({yd:want[i], dropIn:(py+(y-py)*f)*12, driftIn:(pz+(z-pz)*f)*12, v, time:pt+(t-pt)*f}); i++;
@@ -166,16 +186,35 @@ const Ballistics = (() => {
   }
   const inPerUnit=(unit,yd)=> unit==='MIL' ? 3.6*yd/100 : 1.0472*yd/100;
   const clicks=(inches,yd,rifle)=> inches/inPerUnit(rifle.clickUnit,yd)/rifle.clickValue;
-  function opts(rifle,load,env){ return {mv:+load.mv,bc:+load.bc,model:load.model,sightIn:+rifle.sightIn,
-    tempF:+env.tempF,altFt:+env.altFt,inclineDeg:+env.inclineDeg||0,crossMph:crossWind(+env.windMph,+env.windClock)}; }
+  // Ammo temperature: many powders gain or lose speed with temperature. tempSens = fps change per 10°F,
+  // measured from tempRef (the temperature the load's speed was taken at; 59°F for box numbers).
+  function mvAt(load,env){ const s=+load.tempSens||0; if (!s) return +load.mv; const ammo=env.ammoTempF!=null&&env.ammoTempF!==''?+env.ammoTempF:+env.tempF;
+    return +load.mv + s*(ammo-(+load.tempRef||59))/10; }
+  function opts(rifle,load,env){ const tw=String(rifle.twist||'').match(/(\d+(?:\.\d+)?)\s*$/);
+    return {mv:mvAt(load,env),bc:+load.bc,model:load.model,sightIn:+rifle.sightIn,grains:+load.grains,
+    tempF:+env.tempF,altFt:+env.altFt,pressIn:+env.pressIn||null,rh:env.rh,lat:env.lat,inclineDeg:+env.inclineDeg||0,crossMph:crossWind(+env.windMph,+env.windClock),
+    twist:tw?+tw[1]:null, leftTwist:/left|lh/i.test(String(rifle.twist||'')), diam:diameter(rifle.caliber), bulletLen:+load.bulletLen||null, extras:env.extras!==false}; }
+  /* Small effects added on top of the flight (Bryan Litz's published approximations):
+     spin drift 1.25·(SG+1.2)·t^1.83 inches (right for a right-hand twist); aerodynamic jump from crosswind;
+     Coriolis horizontal drift ω·x·t·sin(latitude). */
+  function extras(o,r){ if (!o.extras) return {spin:0,jump:0,cor:0,sg:null,sgEst:false};
+    let sg=stability(o), est=false; if (sg==null){ sg=1.5; est=true; }
+    const dir=o.leftTwist?-1:1, spin=dir*1.25*(sg+1.2)*Math.pow(r.time,1.83);
+    const L=o.bulletLen&&o.diam?o.bulletLen/o.diam:4.5, jumpMOA=(0.01*sg-0.0024*L+0.032)*(-(o.crossMph||0))*dir, jump=jumpMOA*1.0472*r.yd/100;
+    const cor=(o.lat!=null&&o.lat!=='')?7.292e-5*(r.yd*3)*r.time*Math.sin((+o.lat)*DEG)*12:0;
+    return {spin, jump, cor, sg, sgEst:est}; }
   // Clock direction: 3 o'clock = from the right, 9 = from the left, 12 = head-on.
   function crossWind(mph,clock){ return mph*Math.sin((clock%12)*30*DEG); }
   // Full range card for a load that is zeroed (or has its correction dialed in).
   function table(rifle,load,env,yards){
     const o=opts(rifle,load,env), a=zeroAngle(o,+rifle.zeroYd);
-    return fly(o,a,yards).map(r=>({...r, energy:(+load.grains)*r.v*r.v/450240,
+    // Zeroing removes the small effects at the zero distance too (you sighted in with them present).
+    const z0=fly({...o,crossMph:0,inclineDeg:0},a,[+rifle.zeroYd])[0], ez=z0?extras({...o,crossMph:0},{...z0}):{spin:0,cor:0};
+    const zf=yd=>yd/(+rifle.zeroYd||100);
+    return fly(o,a,yards).map(r=>{ const e=extras(o,r); r={...r, dropIn:r.dropIn+e.jump, driftIn:r.driftIn+e.spin+e.cor-(ez.spin+ez.cor)*zf(r.yd), spinIn:e.spin-ez.spin*zf(r.yd), corIn:e.cor-ez.cor*zf(r.yd), jumpIn:e.jump, sg:e.sg, sgEst:e.sgEst, mvUsed:o.mv};
+      return {...r, energy:(+load.grains)*r.v*r.v/450240,
       upClicks:-clicks(r.dropIn,r.yd,rifle), holdUnits:-r.dropIn/inPerUnit(rifle.clickUnit,r.yd),
-      windClicks:-clicks(r.driftIn,r.yd,rifle)}));
+      windClicks:-clicks(r.driftIn,r.yd,rifle)}; });
   }
   // Estimated scope change when you swap from the zero load to another load.
   function swapEstimate(rifle,zeroLoad,load,env){
@@ -184,5 +223,5 @@ const Ballistics = (() => {
     if (!r) return null;
     return {inches:r.dropIn, upClicks:-clicks(r.dropIn,+rifle.zeroYd,rifle)};
   }
-  return {fly, zeroAngle, table, swapEstimate, clicks, inPerUnit, crossWind, atmos};
+  return {fly, zeroAngle, table, swapEstimate, clicks, inPerUnit, crossWind, atmos, stability, diameter, mvAt, stdPress, opts};
 })();

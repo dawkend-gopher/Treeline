@@ -46,7 +46,7 @@ function marksText(m,dirWord){ if (!m) return ''; const n=Math.abs(m.marks), ord
   if (f<0.2 && lo>0) return `${ord(lo)} mark ${dirWord} (${unit})`;
   if (f>0.8) return `${ord(lo+1)} mark ${dirWord} (${unit})`;
   return lo===0 ? `Just inside the 1st mark ${dirWord} (${unit})` : `Between the ${ord(lo)} and ${ord(lo+1)} marks ${dirWord} (${unit})`; }
-const tbl = (r,l,env,yards) => Ballistics.table(r,Lp(r,l),env,yards);
+const tbl = (r,l,env,yards) => Ballistics.table(r,Lp(r,l),{lat:S.location.lat,...env},yards);   // latitude feeds the Coriolis effect
 const DIRS=['N','NE','E','SE','S','SW','W','NW'];
 function correction(r,l){
   if (!r || !l || l.id===r.zeroLoadId) return {up:0,right:0,source:'zero'};
@@ -209,4 +209,32 @@ const Feedback = {
     try{ if (navigator.share){ await navigator.share({title:subject, text:`${subject}\n\n${body}`}); return; } }catch(e){ if (e && e.name==='AbortError') return; }
     try{ await navigator.clipboard.writeText(`${subject}\n\n${body}`); toast('Copied. Paste it into a text or email to the person who sent you Treeline.'); }
     catch(e){ openSheet(`<div class="hd"><h2>Your message</h2><button class="ghost" data-x>Close</button></div><p class="small">Copy this and send it by text or email:</p><textarea readonly style="min-height:220px">${esc(subject+'\n\n'+body)}</textarea>`); } }
+};
+
+/* ---------- 12. HUNTING RANGES: point-blank range and ethical range for a load ----------
+   Point-blank range: how far you can hold dead-on and stay inside a vital zone (default 8", a deer's heart-lung area).
+   Ethical range: where the bullet drops below its minimum expansion speed (from the bullet maker) or below an
+   energy guideline you set. Both are guides; your own shooting ability matters as much as the math. */
+const Hunting = {
+  vital: () => +S.vitalIn || 8,
+  minEnergy: () => +S.minEnergy || 1000,
+  path(r,l,zeroYd,max=700){ const yds=[]; for (let y=5;y<=max;y+=5) yds.push(y); return tbl({...r,zeroYd},l,{...S.env,windMph:0,inclineDeg:0},yds); },
+  // For one zero distance: where the bullet stays within ±half the vital zone.
+  window(rows,half){ const peak=Math.max(...rows.map(x=>x.dropIn)), near=(rows.find(x=>x.dropIn>=-half)||{}).yd||null, farRow=rows.find((x,i)=>i>0&&x.dropIn<-half&&rows[i-1].dropIn>=-half);
+    return {peak, near, far:farRow?farRow.yd-5:(rows.length?rows[rows.length-1].yd:null)}; },
+  mpbr(r,l){ if (!(+l.bc>0&&effMV(r,l).v>0)) return null; const half=this.vital()/2;
+    const cur=this.window(this.path(r,l,+r.zeroYd),half);
+    // Best zero: the one that reaches farthest without the bullet rising above the vital zone.
+    let best=null; for (let z=50; z<=350; z+=5){ const w=this.window(this.path(r,l,z),half); if (w.peak>half+.05) break; if (!best||w.far>best.far) best={...w,zero:z}; }
+    return {half, cur:{...cur, ok:cur.peak<=half+.05}, best}; },
+  ethical(r,l){ if (!(+l.bc>0&&effMV(r,l).v>0)) return null; const yds=[]; for (let y=25;y<=1000;y+=5) yds.push(y);
+    const rows=tbl(r,l,{...S.env,windMph:0,inclineDeg:0},yds), minV=+l.minExpFps||0, minE=this.minEnergy();
+    const vYd=minV?(rows.find(x=>x.v<minV)||{}).yd:null, eYd=(rows.find(x=>x.energy<minE)||{}).yd;
+    const lim=[vYd&&{yd:vYd-5,why:`bullet slows below its ${minV} fps minimum expansion speed`},eYd&&{yd:eYd-5,why:`energy drops below ${minE} ft-lb`}].filter(Boolean).sort((a,b)=>a.yd-b.yd)[0];
+    return {lim:lim||{yd:1000,why:'beyond 1,000 yd'}, minV, minE, needsV:!minV}; },
+  // Short note for a given distance (for the stand screen).
+  noteFor(r,l,yd){ const e=this.ethical(r,l), m=this.mpbr(r,l); if (!e) return null;
+    if (yd>e.lim.yd) return {bad:true, text:`Past this load's ethical range (${e.lim.yd} yd): ${e.lim.why}.`};
+    if (m&&m.cur.ok&&m.cur.near!=null&&yd>=m.cur.near&&yd<=m.cur.far) return {bad:false, text:`Inside point-blank range: hold dead-on (stays within ${this.vital()}").`};
+    return null; }
 };

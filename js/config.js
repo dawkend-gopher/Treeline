@@ -23,13 +23,12 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.10',
+  version: '1.11',
   notes: [
-    'Rifle locker redesign: loads are big easy-to-read tiles. Tap one to select it, with clear Sight in and Edit buttons.',
-    'Under the hood (bottom of the Range card tab): an animated flight path for your load, how Treeline does the math step by step, how far off each distance could be, and confidence ratings.',
-    'The range card picture button now sits right on the range card, and Show me replays the turret animation every time.',
-    'Moon and solunar dial: drag around the dial or use the slider to pick any time and see the solunar period, light, moon and hunt score at that moment.',
-    'Range card: the scope view shows a paper target again. Switch on "Show a deer and its vital zone" if you want the deer.'
+    'Ballistics, checked: Treeline now matches 5 ammo makers\' published tables within 2 fps, 0.3" of drop and 0.2" of wind at 500 yd (see Under the hood → Accuracy check). A fix to how air density is measured removed a small bias toward extra drop.',
+    'Real air: enter the barometer and humidity at your spot, or tap "Use today\'s weather" on the Range card tab.',
+    'New physics: spin drift, earth\'s rotation, crosswind jump and ammo temperature sensitivity. Add your barrel twist and bullet length for exact spin drift.',
+    'Hunting ranges: point-blank range (hold dead-on), the zero that stretches it farthest, and an ethical range for each load. The stand screen warns when a shot is past it, and you can tap the yardage to type a rangefinder reading.'
   ]
 };
 
@@ -81,7 +80,7 @@ const CONFIG = {
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
-    {k:'twist',label:'Barrel twist',type:'text'},
+    {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},
     {k:'notes',label:'Notes',type:'textarea'}
   ],
   loadFields: [
@@ -94,6 +93,10 @@ const CONFIG = {
     {k:'mv',label:'Box velocity (fps)',type:'number',step:5,tip:'mv'},
     {k:'testBarrel',label:'Box test-barrel length (in)',type:'number',step:.5,help:'Often printed near the velocity. 24 is common.'},
     {k:'mvChrono',label:'Chronograph velocity (fps), if you have it',type:'number',step:5,tip:'chrono'},
+    {k:'tempRef',label:'Temperature that velocity was measured at (°F)',type:'number',step:1,help:'Box speeds are usually at 59°F. Use your chronograph day\'s temperature if you chronographed.'},
+    {k:'tempSens',label:'Speed change per 10°F (fps), optional',type:'number',step:1,tip:'tempsens'},
+    {k:'bulletLen',label:'Bullet length (in), optional',type:'number',step:.001,tip:'bulletlen'},
+    {k:'minExpFps',label:'Minimum expansion speed (fps), optional',type:'number',step:50,tip:'minexp'},
     {k:'powder',label:'Powder',type:'text',when:l=>l.kind==='Handload'},
     {k:'charge',label:'Charge (gr)',type:'text',when:l=>l.kind==='Handload',help:'Record only data from a published load manual.'},
     {k:'primer',label:'Primer',type:'text',when:l=>l.kind==='Handload'},
@@ -104,6 +107,12 @@ const CONFIG = {
 
 /* Help tips: the "?" buttons. Edit the words freely. pic = which drawing to show. */
 const TIPS = {
+  minexp:{t:'Minimum expansion speed', b:'The slowest impact speed at which the bullet maker says the bullet still opens up reliably. Federal lists it as "Terminal Performance Minimum Velocity" on many product pages, and other makers publish similar numbers. Treeline uses it to work out how far this load stays effective on game. Leave it empty if you can\'t find it, and the energy guideline is used alone.'},
+  pbr:{t:'Point-blank range', b:'The distance you can hold dead-on and still hit inside the vital zone, because the bullet never rises or falls more than half the zone above or below your crosshair. Treeline also finds the zero distance that stretches that range the farthest. The vital zone defaults to 8", roughly a deer\'s heart-lung area. Change it under Range card → Hunting ranges.'},
+  ethicalr:{t:'Ethical range', b:'Treeline stops this at the closest of two limits: where the bullet slows below its minimum expansion speed (if you entered one), and where energy falls below your guideline (1,000 ft-lb by default, a common rule of thumb for deer). It\'s a limit for the bullet, not for you. Practice at the distances you plan to shoot, and pass on shots you\'re not confident in.'},
+  extras:{t:'Small effects', b:'Spin drift: a spinning bullet slowly drifts toward its spin (right for most rifles), about 1–2" at 500 yd. Earth\'s rotation (Coriolis) adds a fraction of an inch at hunting distances. Crosswind jump: a crosswind tips the bullet slightly up or down as it leaves the barrel. Treeline uses Bryan Litz\'s published formulas. Spin drift is most accurate when your barrel twist and the bullet length are filled in.'},
+  tempsens:{t:'Temperature sensitivity', b:'Many powders lose speed in cold weather and gain it in heat. If your ammo maker or your own chronograph tells you how many fps it changes per 10°F, enter it here and Treeline adjusts the speed for today\'s temperature. Leave it empty if you don\'t know. Some modern loads, such as Hornady Superformance, are made to change very little.'},
+  bulletlen:{t:'Bullet length', b:'The length of the bullet itself, not the whole cartridge. Federal lists it on each product page, and bullet makers list it for handloaders. With your barrel twist, it lets Treeline calculate how stable the bullet is, which sets the spin drift. Without it, Treeline assumes a typical value.'},
   uncert:{t:'How far off could it be?', b:'Treeline re-runs your trajectory with the speed a little faster, the BC a little lower, and the wind call a little off, then shows how far the impact moves at each distance. It\'s an estimate of typical error, not a guarantee. The speed numbers assumed are about 15 fps if trued, 20 if chronographed, 60 for a barrel-adjusted box speed and 75 for a plain box speed.'},
   groups:{t:'Range sessions', b:'Shoot a group at a known distance and measure how far its center landed above or below your aim. Log a few at different distances (200, 300, 400 yd are ideal). Treeline finds the velocity that makes its predictions match all of them, which is more reliable than truing from a single shot. If you dialed elevation for a group, enter the clicks so they can be accounted for.'},
   shotmark:{t:'Marking a shot', b:'Right after the shot, while you still have the spot fixed: face where the animal stood, tap "Use phone compass" (or pick a direction), enter the distance from your rangefinder or best guess, and save. Treeline puts a pin where the animal was, so you can walk to it later even in thick cover or after dark. Add blood or sign along the way to build a trail on the map.'},

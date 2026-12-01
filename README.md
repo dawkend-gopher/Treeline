@@ -23,3 +23,6 @@ Only the USGS map styles can be saved for offline use. OpenStreetMap's and Esri'
 
 ## Data sources and licensing
 See DATA_SOURCES.md for what each outside service allows, and what must change before Treeline can be sold.
+
+## Ballistics benchmark
+With Node installed, run `node tests/benchmark.js` from the repo folder. It checks the solver against five ammo makers' published tables and fails if anything drifts. Run it after any change to js/core.js.

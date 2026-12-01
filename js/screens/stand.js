@@ -15,8 +15,8 @@ Screens.stand = { label:'In the stand',
     return `<div class="wrap" style="text-align:center">
       <div class="row between"><a href="#forecast" style="text-decoration:none"><button class="ghost">Back</button></a><span class="small" style="color:var(--blaze)">${esc(light)}</span></div>
       <div class="small muted" style="margin-top:8px">${esc(r.name)} · ${esc(l.name)}</div>
-      <div class="os" style="font-size:clamp(46px,14vw,84px);margin:20px 0 6px;color:#d8b46a">${esc(main)}</div><div class="small" style="min-height:1.5em">${esc(sub)}</div>${marks?`<div class="small" style="margin-top:6px;color:#d8b46a;font-weight:600">Reticle: ${esc(marks)}</div>`:''}
-      <div style="display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:22px 0 8px"><button style="padding:0 10px" data-step="-25" aria-label="25 yards closer">−25</button><button style="padding:0 12px" data-step="-5" aria-label="5 yards closer">−5</button><div class="os" style="font-size:40px">${z.yd}<span style="font-size:18px"> yd</span></div><button style="padding:0 12px" data-step="5" aria-label="5 yards farther">+5</button><button style="padding:0 10px" data-step="25" aria-label="25 yards farther">+25</button></div>
+      <div class="os" style="font-size:clamp(46px,14vw,84px);margin:20px 0 6px;color:#d8b46a">${esc(main)}</div><div class="small" style="min-height:1.5em">${esc(sub)}</div>${marks?`<div class="small" style="margin-top:6px;color:#d8b46a;font-weight:600">Reticle: ${esc(marks)}</div>`:''}${ok?(()=>{ const n=Hunting.noteFor(r,l,z.yd); return n?`<div class="small" style="margin-top:8px;padding:6px 10px;border-radius:8px;${n.bad?'background:#5a1d14;color:#ffd9d0':'background:#1d4a30;color:#d6f5e0'}">${esc(n.text)}</div>`:''; })():''}
+      <div style="display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:6px;align-items:center;margin:22px 0 8px"><button style="padding:0 10px" data-step="-25" aria-label="25 yards closer">−25</button><button style="padding:0 12px" data-step="-5" aria-label="5 yards closer">−5</button><button class="os ydtap" data-ydtype aria-label="${z.yd} yards. Tap to type a rangefinder distance">${z.yd}<span style="font-size:18px"> yd</span><span class="tiny" style="display:block;font-family:inherit;opacity:.75">tap to type</span></button><button style="padding:0 12px" data-step="5" aria-label="5 yards farther">+5</button><button style="padding:0 10px" data-step="25" aria-label="25 yards farther">+25</button></div>
       <div class="chips" style="justify-content:center">${[25,50,75,100,150,200,250,300].map(y=>chip('yd',y,y)).join('')}</div>
       <div class="small muted" style="margin-top:16px">Wind (mph)</div><div class="chips" style="justify-content:center">${[0,5,10,15,20].map(w=>chip('wind',w,w)).join('')}</div>
       ${z.wind?`<div class="chips" style="justify-content:center;margin-top:6px">${chip('from','L','From left')}${chip('from','R','From right')}</div>`:''}
@@ -28,7 +28,13 @@ Screens.stand = { label:'In the stand',
   bind(){
     const z=this.st;
     $('[data-markshot]').onclick=()=>Screens.recover.mark(z.yd);
-    $$('[data-step]').forEach(b=>b.onclick=()=>{ z.yd=Math.max(10,Math.min(600,z.yd+ +b.dataset.step)); go(); });
+    $('[data-ydtype]').onclick=()=>{ const box=openSheet(`<div class="hd"><h2>Rangefinder distance</h2><button class="ghost" data-x>Close</button></div>
+        <input id="yd_in" type="number" inputmode="numeric" min="10" max="1000" value="${z.yd}" style="font-size:44px;text-align:center;min-height:80px">
+        <button class="pri wide" data-ydok style="margin-top:12px;min-height:60px;font-size:20px">Show my hold</button>`);
+      const inp=box.querySelector('#yd_in'); setTimeout(()=>{ inp.focus(); inp.select(); },60);
+      const ok=()=>{ const v=Math.round(+inp.value); if (v>=10&&v<=1000){ z.yd=v; box.remove(); go(); } else toast('Enter 10 to 1,000 yards'); };
+      box.querySelector('[data-ydok]').onclick=ok; inp.onkeydown=e=>{ if (e.key==='Enter') ok(); }; };
+    $$('[data-step]').forEach(b=>b.onclick=()=>{ z.yd=Math.max(10,Math.min(1000,z.yd+ +b.dataset.step)); go(); });
     $$('[data-sd]').forEach(b=>b.onclick=()=>{ const [k,v]=b.dataset.sd.split('|'); z[k]= k==='from'?v : k==='angle'?v==='true' : +v; go(); });
     try{ if (navigator.wakeLock && !UIx.wl) navigator.wakeLock.request('screen').then(w=>{ UIx.wl=w; w.addEventListener('release',()=>UIx.wl=null); }).catch(()=>{}); }catch(e){}
   }

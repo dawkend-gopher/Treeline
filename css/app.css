@@ -208,3 +208,20 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .lt-actions button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;width:100%}
 .lt-actions button svg,.rcard button svg{flex:none}
 .addtile{width:100%;min-height:54px;border:2px dashed var(--line);background:transparent;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+
+/* Hunting ranges */
+.hrbar{position:relative;height:16px;border-radius:8px;background:var(--line);margin:10px 0 2px;overflow:hidden}
+.hrbar i{position:absolute;top:0;bottom:0}
+.hrbar b{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ox)}
+.hrticks{position:relative;height:16px;font-size:11px;color:var(--muted)}
+.hrticks span{position:absolute;transform:translateX(-50%)}
+.hrticks span:first-child{transform:none}
+.hrgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.ydtap{background:transparent;border:2px dashed rgba(244,239,227,.35);border-radius:14px;color:inherit;font-size:40px;line-height:1.05;padding:4px 8px;min-height:auto}
+
+.uh-bench{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;align-items:center;padding:6px 0;border-top:1px solid #2f5a43;font-size:13px}
+.uh-bench a{color:#f4efe3}
+.uh-bench span{color:#9fb3a6;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.uh-bench b{color:#7fd1a0;font-family:ui-monospace,Menlo,Consolas,monospace}
+@media(max-width:400px){.uh-bench{grid-template-columns:1fr auto auto}.uh-bench span:first-of-type{display:none}}
+.hrgrid .big{font-size:28px;line-height:1.1}

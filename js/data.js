@@ -35,7 +35,8 @@ function effMV(r,l){ if (+l.mvTrued>0) return {v:+l.mvTrued, src:'trued'}; if (+
   return {v:+l.mv, src:'box'}; }
 // Load as the math sees it: true velocity, and the G7 BC when there is one (unless turned off in Setup)
 const usesG7 = l => S.useG7!==false && +l.bc7>0;
-const Lp = (r,l) => ({...l, mv:effMV(r,l).v, ...(usesG7(l)?{model:'G7', bc:+l.bc7}:{})});
+// Load as the solver sees it: best velocity, G7 if available, and any BC correction from range sessions (bcScale).
+const Lp = (r,l) => { const g7=usesG7(l), bc=(g7?+l.bc7:+l.bc)*(+l.bcScale||1); return {...l, mv:effMV(r,l).v, bc, ...(g7?{model:'G7'}:{})}; };
 /* Reticle holdover: which hash mark to put on the target. */
 const reticleOf = r => CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
 function holdMarks(r,inches,yd){ const t=reticleOf(r); if (!t.unit || !(yd>0)) return null;
@@ -101,7 +102,7 @@ const AmmoDB = {
     .replace(/springfield|sprg|spfld/g,'').replace(/[^a-z0-9]/g,''); },
   fits(entryCal,rifleCal){ const a=this.key(entryCal), r=this.key(rifleCal); return !!r && (a===r || a.startsWith(r) || r.startsWith(a)); },
   label(e){ return `${e.b} ${e.l} ${e.gr} gr ${e.bu}`; },
-  notes(e){ return `From ${e.b}'s published specs${e.p?` (part ${e.p})`:''}.${e.g7?` G7 BC ${e.g7}.`:''} Source: ${e.s}`; }
+  notes(e){ return `From ${e.b}'s published specs${e.p?` (part ${e.p})`:''}.${e.g7?` G7 BC ${e.g7}.`:''}${e.bl?` Bullet length ${e.bl}".`:''}${e.mx?` Minimum expansion ${e.mx} fps.`:''} Source: ${e.xs||e.s}`; }
 };
 function ammoPicker(rifleCal, onPick){
   const box=openSheet(`<div class="hd"><h2>Pick your ammo</h2><button class="ghost" data-x>Close</button></div>
@@ -129,7 +130,7 @@ function ammoPicker(rifleCal, onPick){
 // Fill an open load form from a picked entry
 function fillLoadForm(box,e){
   const set=(k,v)=>{ const el=box.querySelector('#f_'+k); if (el && v!=null) el.value=v; };
-  set('name',AmmoDB.label(e)); set('grains',e.gr); set('bc',e.bc); set('bc7',e.g7||''); set('mv',e.mv); set('model','G1'); set('testBarrel',e.tb||''); set('mvChrono',''); set('notes',AmmoDB.notes(e));
+  set('name',AmmoDB.label(e)); set('grains',e.gr); set('bc',e.bc); set('bc7',e.g7||''); set('mv',e.mv); set('model','G1'); set('testBarrel',e.tb||''); set('mvChrono',''); set('bulletLen',e.bl||''); set('minExpFps',e.mx||''); set('tempRef',59); set('notes',AmmoDB.notes(e));
   const k=box.querySelector('#f_kind'); if (k){ k.value='Factory'; k.dispatchEvent(new Event('change',{bubbles:true})); }
   toast('Filled in from the list');
 }

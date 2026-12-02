@@ -6,14 +6,15 @@ const Explain = {
   // How sure Treeline is about each kind of answer (0–100) and why.
   CONF: [
     {k:'Solver math vs. maker tables', v:97, lvl:'Very high', why:'Checked against 5 published factory tables: within 2 fps, 0.3" of drop and 0.2" of wind at 500 yd. See Accuracy check below.'},
-    {k:'Sight-in clicks', v:92, lvl:'High', why:'Exact geometry. Limited by your group size (5 shots beat 3) and whether your scope\'s clicks are true to spec.'},
+    {k:'Sight-in clicks', v:93, lvl:'High', why:'Exact geometry. Limited by your group size (5 shots beat 3). If your scope\'s clicks aren\'t true to spec, the Check scope clicks test corrects them.'},
     {k:'Drops to 300 yd', v:90, lvl:'High', why:'Within about 1" when your velocity and zero are right. Velocity is the biggest unknown.'},
     {k:'300–500 yd', v:74, lvl:'Moderate–high', why:'The math is proven; your inputs are the limit. True your velocity with range sessions at 300+ yd and expect about 1–2".'},
-    {k:'Past 500 yd', v:55, lvl:'Moderate', why:'Spin drift, earth\'s rotation and jump are now included. Real BCs drift with speed, so true at the distances you\'ll shoot.'},
+    {k:'Past 500 yd', v:58, lvl:'Moderate', why:'Spin drift, earth\'s rotation and jump are included. Groups out past about 600 yd let range sessions true your BC as well as your speed.'},
     {k:'Wind', v:55, lvl:'Moderate', why:'The math matches the makers\' wind tables. Reading the wind is the hard part: a 2 mph misread moves the bullet noticeably.'},
     {k:'Uphill / downhill', v:88, lvl:'High', why:'Gravity is scaled by the cosine of the angle. Accurate at hunting angles.'},
     {k:'Reticle hash marks', v:85, lvl:'High', why:'Correct if the reticle you picked matches your scope and you\'re on the power where the marks are true.'},
     {k:'Barrel-length adjustment', v:50, lvl:'Moderate', why:'25 fps per inch is a rule of thumb. Real rifles vary from about 10 to 50. A chronograph beats it.'},
+    {k:'Moving-deer lead', v:60, lvl:'Moderate', why:'Flight time is accurate; the deer\'s speed is a guess (3 mph walk). Waiting for it to stop is always the better shot.'},
     {k:'Switching loads', v:28, lvl:'Low', why:'Only accounts for speed and BC. Barrel vibration and recoil can shift impact (even sideways). Always confirm on paper.'}
   ],
   // Published factory tables Treeline was checked against (G1 BC, 1.5" sight height, 200 yd zero, standard air).
@@ -33,7 +34,8 @@ const Explain = {
     {t:'Flight', i:'arc', b:'The bullet is flown about one foot at a time. Each step applies gravity and air drag, with crosswind treated as constant all the way to the target.'},
     {t:'Small effects', i:'wind', b:'Spin drift (bullet stability from your twist, bullet length and weight), earth\'s rotation for your latitude, and crosswind jump, using Bryan Litz\'s published formulas. Sighting in cancels whatever these do at your zero distance.'},
     {t:'Zero', i:'target', b:'Finds the exact barrel angle that crosses your line of sight at the zero distance, by narrowing it down 40 times. Every drop number comes from that angle.'},
-    {t:'Clicks', i:'scope', b:'Inches become MOA (1.047" per 100 yd) or MIL (3.6" per 100 yd), divided by your click value and rounded.'}
+    {t:'Clicks', i:'scope', b:'Inches become MOA (1.047" per 100 yd) or MIL (3.6" per 100 yd), divided by your click value (corrected by your scope test, if you did one) and rounded.'},
+    {t:'Truing', i:'target', b:'Range sessions compare real groups to predictions and find the speed that fits them. With groups out past about 600 yd, they can solve for speed and BC together.'}
   ],
   srcKey(src){ return src==='trued'?'trued':src==='chronograph'?'chronograph':/adjusted/.test(src)?'adjusted':'box'; },
   // How much the drop could move at each distance if velocity, BC or wind is a little off.

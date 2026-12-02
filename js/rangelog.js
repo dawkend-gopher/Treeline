@@ -6,13 +6,13 @@
 const RangeLog = {
   envFor(g){ return {...S.env, tempF:g.tempF??S.env.tempF, altFt:g.altFt??S.env.altFt, windMph:0, inclineDeg:0}; },
   // Inches the elevation dial moved the impact at this distance (+ = up).
-  dialIn(r,g){ return (+g.clicks||0)*(+r.clickValue||.25)*Ballistics.inPerUnit(r.clickUnit,g.yd); },
+  dialIn(r,g){ return (+g.clicks||0)*(+r.clickValue||.25)*(+r.trackFactor||1)*Ballistics.inPerUnit(r.clickUnit,g.yd); },
   // Where the bullet should land with the dial at 0 (inches vs. point of aim) for velocity v.
-  predict(r,l,g,v){ const x=Ballistics.table(r,{...Lp(r,l),mv:v},this.envFor(g),[+g.yd])[0]; return x?x.dropIn:null; },
+  predict(r,l,g,v,k=1){ const L=Lp(r,l), x=Ballistics.table(r,{...L,mv:v,bc:L.bc*k},this.envFor(g),[+g.yd])[0]; return x?x.dropIn:null; },
   // What you saw, converted to "dial at 0" so every group can be compared on one curve.
   actual(r,g){ return +g.inch - this.dialIn(r,g); },
-  err(r,l,v){ const G=(l.groups||[]); let s=0, w=0;
-    for (const g of G){ const p=this.predict(r,l,g,v); if (p==null) continue; const k=Math.max(.2,(+g.yd/100)**2); s+=k*(p-this.actual(r,g))**2; w+=k; }
+  err(r,l,v,k=1){ const G=(l.groups||[]); let s=0, w=0;
+    for (const g of G){ const p=this.predict(r,l,g,v,k); if (p==null) continue; const wt=Math.max(.2,(+g.yd/100)**2); s+=wt*(p-this.actual(r,g))**2; w+=wt; }
     return w?Math.sqrt(s/w):null; },
   // Golden-section search for the speed with the smallest weighted miss.
   fit(r,l){ const G=(l.groups||[]).filter(g=>+g.yd>=150); if (!G.length) return null;
@@ -20,6 +20,18 @@ const RangeLog = {
     let c=b-phi*(b-a), d=a+phi*(b-a), fc=this.err(r,l,c), fd=this.err(r,l,d);
     for (let i=0;i<40;i++){ if (fc<fd){ b=d; d=c; fd=fc; c=b-phi*(b-a); fc=this.err(r,l,c); } else { a=c; c=d; fc=fd; d=a+phi*(b-a); fd=this.err(r,l,d); } }
     const v=Math.round((a+b)/2); return {v, base, before:this.err(r,l,base), after:this.err(r,l,v), n:G.length, edge:v<=base*.81||v>=base*1.19}; },
+  /* Two-number truing: with groups at two well-separated distances (one 350+ yd), velocity and BC can be told
+     apart, since speed mostly shows up close and BC mostly shows up far. Solved by alternating one-number searches. */
+  golden(f,a,b,n=28){ const phi=(Math.sqrt(5)-1)/2; let c=b-phi*(b-a), d=a+phi*(b-a), fc=f(c), fd=f(d);
+    for (let i=0;i<n;i++){ if (fc<fd){ b=d; d=c; fd=fc; c=b-phi*(b-a); fc=f(c); } else { a=c; c=d; fc=fd; d=a+phi*(b-a); fd=f(d); } } return (a+b)/2; },
+  fit2(r,l){ const G=(l.groups||[]).filter(g=>+g.yd>=150), ys=G.map(g=>+g.yd); if (G.length<2||Math.max(...ys)<350||Math.max(...ys)-Math.min(...ys)<150) return null;
+    const key=JSON.stringify([G,effMV(r,l).v,Lp(r,l).bc,r.zeroYd,r.trackFactor]); if (this._k===key) return this._f;
+    const base=effMV(r,l).v; let v=base, k=1;
+    // Nested search: for each trial BC factor, find the best speed; keep the pair with the smallest miss.
+    const bestV=kk=>this.golden(x=>this.err(r,l,x,kk),base*.85,base*1.15,22);
+    k=this.golden(kk=>this.err(r,l,bestV(kk),kk),.8,1.2,20); v=bestV(k);
+    const one=this.fit(r,l), res={v:Math.round(v), k:Math.round(k*1000)/1000, after:this.err(r,l,v,k), oneAfter:one?one.after:null, edge:k<=.81||k>=1.19||v<=base*.86||v>=base*1.14};
+    this._k=key; this._f=res; return res; },
 
   chart(r,l,fitV){
     const G=l.groups||[], base=effMV(r,l).v, maxYd=Math.max(300,...G.map(g=>+g.yd))*1.1, W=340, H=190, P={l:36,r:10,t:12,b:26};
@@ -49,6 +61,12 @@ const RangeLog = {
       : `<div class="callout small">From ${f.n} group${f.n>1?'s':''} at 150 yd or more, your load acts like <b>${f.v} fps</b> (${f.v>=f.base?'+':''}${f.v-f.base} vs. the ${f.base} fps in use). Predictions would miss by about <b>${r1(f.after)}"</b> instead of ${r1(f.before)}".
         ${Math.abs(f.v-f.base)>=10?`<div class="row" style="margin-top:8px"><button class="pri" data-gapply="${f.v}">Use ${f.v} fps</button></div>`:'<div style="margin-top:4px">Your current speed already fits well. Nothing to change.</div>'}</div>`; }
     else if (G.length) verdict=`<p class="small muted">Log a group at 150 yd or farther and Treeline can check your velocity. Close groups mostly show your zero.</p>`;
+    const f2=f&&!f.edge?this.fit2(r,l):null;
+    if (f2 && !f2.edge && Math.abs(f2.k-1)>=.02 && f2.oneAfter!=null && f2.after<f2.oneAfter-.25)
+      verdict+=`<div class="callout small" style="margin-top:8px">Your groups at different distances suggest the BC is off too. <b>${f2.v} fps</b> with the BC ${f2.k<1?'lowered':'raised'} ${Math.round(Math.abs(f2.k-1)*100)}% (to ${r1(Lp(r,l).bc*f2.k*1000)/1000}) fits best, missing by about <b>${r1(f2.after)}"</b>.
+        <div class="row" style="margin-top:8px"><button class="pri" data-gapply2="${f2.v}|${f2.k}">Use both</button></div></div>`;
+    else if (f && !f.edge && G.filter(g=>+g.yd>=150).length) verdict+=`<p class="tiny muted" style="margin-top:6px">${this.fit2(r,l)?'At these distances a corrected speed alone explains your groups, so the BC is left as is.':'Groups at well-spread distances can also check your BC.'} A wrong BC only shows up clearly past about 600 yd, and inside that range the corrected speed absorbs it.</p>`;
+    verdict+=`<div class="row" style="margin-top:10px"><button class="ghost" data-track>${ic('scope',18)} Check scope clicks</button>${+r.trackFactor&&+r.trackFactor!==1?`<span class="small">Clicks corrected ×${r.trackFactor} <button class="ghost" style="min-height:34px;padding:0 10px" data-trackreset>Reset</button></span>`:''}</div>`;
     return `<div class="card" id="rangelog"><div class="hd"><h3>${ic('target')} Range sessions</h3>${q('groups')}</div>
       <p class="small muted" style="margin:4px 0 8px">Shoot a group at a known distance, measure how far the center is above or below where you aimed, and log it here. Treeline learns your real velocity from them.</p>
       ${G.length?this.chart(r,l,f&&!f.edge?f.v:null):''}${verdict}${rows}
@@ -70,8 +88,27 @@ const RangeLog = {
       if (!(yd>=25&&yd<=1500) || v('g_in')===''){ toast('Enter the distance and how far the group was from your aim'); return; }
       UIx.gYd=yd; l.groups=(l.groups||[]).concat({id:uid(), t:Date.now(), yd, clicks:+v('g_c')||0, inch:Math.abs(+v('g_in'))*+v('g_hl'), tempF:+v('g_t'), altFt:+v('g_a'), notes:v('g_n')});
       Store.save(); box.remove(); toast('Group logged'); go(); setTimeout(()=>{ const c=$('#rangelog'); if (c) c.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'}); },60); }; },
+  /* Tall-target test: dial a known number of clicks, shoot (or measure the reticle move) on a tall target,
+     and compare how far the impact actually moved with how far the label says it should. */
+  trackTest(){ const r=rifle(), u=r.clickUnit;
+    const box=openSheet(`<div class="hd"><h2>Check your scope's clicks</h2><button class="ghost" data-x>Close</button></div>
+      <p class="small">At a measured distance, aim at the same spot, shoot a group, dial <b>up</b> a lot of clicks (30–60), shoot again at the same aim point, and measure between the two group centers. A long dial move shows small errors that a few clicks would hide.</p>
+      <div class="f2"><div><label for="tt_yd">Distance (yd)</label><input id="tt_yd" type="number" inputmode="numeric" value="100"></div>
+        <div><label for="tt_c">Clicks dialed</label><input id="tt_c" type="number" inputmode="numeric" value="40"></div>
+        <div><label for="tt_in">Measured move (in)</label><input id="tt_in" type="number" inputmode="decimal" step=".05"></div></div>
+      <div id="tt_out" class="small" style="min-height:1.4em;margin-top:8px"></div>
+      <button class="pri wide" data-ttsave>Save correction</button>`);
+    const calc=()=>{ const yd=+box.querySelector('#tt_yd').value, c=+box.querySelector('#tt_c').value, m=+box.querySelector('#tt_in').value;
+      const exp=c*(+r.clickValue)*Ballistics.inPerUnit(u,yd); if (!(yd>0&&c>0&&m>0)) return null;
+      const f=Math.round(m/exp*1000)/1000; box.querySelector('#tt_out').innerHTML=`Expected ${r1(exp)}", measured ${r1(m)}": your clicks move <b>${Math.round(Math.abs(f-1)*1000)/10}% ${f>1?'more':'less'}</b> than labeled${Math.abs(f-1)<.01?' (within 1%, so no correction needed)':''}.${f<.85||f>1.15?' <b style="color:var(--ox)">That\'s a big error. Re-measure before saving, and check the distance and click value.</b>':''}`; return f; };
+    box.querySelectorAll('input').forEach(i=>i.oninput=calc);
+    box.querySelector('[data-ttsave]').onclick=()=>{ const f=calc(); if (!f){ toast('Fill in all three numbers'); return; } if (f<.8||f>1.2){ toast('That correction is too large to trust'); return; }
+      r.trackFactor=Math.abs(f-1)<.01?undefined:f; Store.save(); box.remove(); toast(Math.abs(f-1)<.01?'Your clicks are true. No correction needed.':`Clicks corrected ×${f}`); go(); }; },
   bind(){ const l=curLoad();
     const a=$('[data-glog]'); if (a) a.onclick=()=>this.add();
     $$('[data-gdel]').forEach(b=>b.onclick=()=>{ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Delete?'; return; } l.groups=(l.groups||[]).filter(g=>g.id!==b.dataset.gdel); Store.save(); go(); });
+    const ap2=$('[data-gapply2]'); if (ap2) ap2.onclick=()=>{ const [v,k]=ap2.dataset.gapply2.split('|').map(Number); l.mvTrued=v; l.bcScale=Math.round((+l.bcScale||1)*k*1000)/1000; Store.save(); toast(`Now using ${v} fps and BC ×${l.bcScale}`); go(); };
+    const tr=$('[data-track]'); if (tr) tr.onclick=()=>this.trackTest();
+    const trr=$('[data-trackreset]'); if (trr) trr.onclick=()=>{ delete rifle().trackFactor; Store.save(); go(); };
     const ap=$('[data-gapply]'); if (ap) ap.onclick=()=>{ l.mvTrued=+ap.dataset.gapply; Store.save(); toast(`Now using ${l.mvTrued} fps for this load`); go(); }; }
 };

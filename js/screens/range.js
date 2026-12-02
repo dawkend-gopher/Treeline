@@ -35,7 +35,7 @@ Screens.range = { label:'Range card',
         <div class="f2"><div><label for="tr_yd">Distance (yd)</label><input id="tr_yd" type="number" inputmode="decimal" value="${UIx.trYd||300}"></div>
         <div><label for="tr_in">Inches from bullseye</label><input id="tr_in" type="number" step=".25" inputmode="decimal" value="${UIx.trIn||''}" placeholder="12"></div></div>
         <div class="seg" style="margin-top:8px"><button class="${UIx.trDir!=='high'?'on':''}" data-trd="low">Low</button><button class="${UIx.trDir==='high'?'on':''}" data-trd="high">High</button></div>
-        <div class="row" style="margin-top:12px"><button class="brass" data-true>Calculate</button>${+l.mvTrued>0?`<button class="ghost" data-untrue>Clear trued speed</button>`:''}</div><div id="trout" class="small" style="margin-top:8px"></div></div>`:''}
+        <div class="row" style="margin-top:12px"><button class="brass" data-true>Calculate</button>${+l.mvTrued>0||(+l.bcScale&&+l.bcScale!==1)?`<button class="ghost" data-untrue>Clear truing</button>`:''}</div><div id="trout" class="small" style="margin-top:8px"></div></div>`:''}
       ${ok?RangeLog.card(r,l):''}
       ${ok?Explain.card(r,l):''}
       <div class="row" style="margin-bottom:14px"><a href="#zero" style="text-decoration:none"><button>${ic('target',18)} Sight-in helper</button></a></div>
@@ -170,7 +170,7 @@ Screens.range = { label:'Range card',
       S.env.tempF=Math.round(w.temp); S.env.pressIn=Math.round(st*0.02953*100)/100; if (w.rh!=null) S.env.rh=Math.round(w.rh); Store.save();
       toast(`Using ${S.env.tempF}°F, ${S.env.pressIn} inHg, ${S.env.rh}% humidity`); go(); };
     const uh=$('#underhood'); if (uh) uh.ontoggle=()=>{ UIx.uhOpen=uh.open; };
-    const ut=$('[data-untrue]'); if (ut) ut.onclick=()=>{ delete curLoad().mvTrued; Store.save(); go(); };
+    const ut=$('[data-untrue]'); if (ut) ut.onclick=()=>{ delete curLoad().mvTrued; delete curLoad().bcScale; Store.save(); go(); };
     this.scope();
     const s=$('#traj'); if (s){ UIx.ro2 && UIx.ro2.disconnect(); UIx.ro2=new ResizeObserver(()=>this.traj(false)); UIx.ro2.observe(s); }
   }

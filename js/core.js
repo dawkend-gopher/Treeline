@@ -185,7 +185,8 @@ const Ballistics = (() => {
     return (lo+hi)/2;
   }
   const inPerUnit=(unit,yd)=> unit==='MIL' ? 3.6*yd/100 : 1.0472*yd/100;
-  const clicks=(inches,yd,rifle)=> inches/inPerUnit(rifle.clickUnit,yd)/rifle.clickValue;
+  // trackFactor corrects a scope whose clicks move a bit more or less than labeled (from a tall-target test).
+  const clicks=(inches,yd,rifle)=> inches/inPerUnit(rifle.clickUnit,yd)/(rifle.clickValue*(+rifle.trackFactor||1));
   // Ammo temperature: many powders gain or lose speed with temperature. tempSens = fps change per 10°F,
   // measured from tempRef (the temperature the load's speed was taken at; 59°F for box numbers).
   function mvAt(load,env){ const s=+load.tempSens||0; if (!s) return +load.mv; const ammo=env.ammoTempF!=null&&env.ammoTempF!==''?+env.ammoTempF:+env.tempF;

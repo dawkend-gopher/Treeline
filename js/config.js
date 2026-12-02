@@ -23,12 +23,12 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.11',
+  version: '1.12',
   notes: [
-    'Ballistics, checked: Treeline now matches 5 ammo makers\' published tables within 2 fps, 0.3" of drop and 0.2" of wind at 500 yd (see Under the hood → Accuracy check). A fix to how air density is measured removed a small bias toward extra drop.',
-    'Real air: enter the barometer and humidity at your spot, or tap "Use today\'s weather" on the Range card tab.',
-    'New physics: spin drift, earth\'s rotation, crosswind jump and ammo temperature sensitivity. Add your barrel twist and bullet length for exact spin drift.',
-    'Hunting ranges: point-blank range (hold dead-on), the zero that stretches it farthest, and an ethical range for each load. The stand screen warns when a shot is past it, and you can tap the yardage to type a rangefinder reading.'
+    'Factory loads from the list now bring their bullet length and minimum expansion speed where Federal publishes them, so spin drift and ethical range work automatically.',
+    'Range sessions can now true your BC as well as your speed when you have groups out past about 600 yd. Inside that, a corrected speed alone explains your groups.',
+    'Check scope clicks: a tall-target test that corrects a scope whose clicks move a little more or less than labeled.',
+    'Stand screen: lead for a walking deer, and how far a 3 mph wind misread would move the shot.'
   ]
 };
 

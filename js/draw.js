@@ -92,17 +92,21 @@ const MapKit = {
     const sel=S.stands.find(x=>x.id===UIx.selStand&&x.lat), first=S.stands.find(x=>x.lat);
     const v=UIx.mapView || (sel?{lat:sel.lat,lon:sel.lon,z:17}:first?{lat:first.lat,lon:first.lon,z:16}:{lat:S.location.lat,lon:S.location.lon,z:14});
     const m=this.map=L.map(el,{zoomControl:true}).setView([v.lat,v.lon],v.z);
-    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.sat; L.tileLayer(t.url,t.opt).addTo(m);
+    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.sat; (UIx.offCheck&&t.offline&&'caches' in window ? OfflineMaps.layer(t) : L.tileLayer(t.url,t.opt)).addTo(m);
     this.group=L.layerGroup().addTo(m);
-    m.on('moveend',()=>{ const c=m.getCenter(); UIx.mapView={lat:c.lat,lon:c.lng,z:m.getZoom()}; });
+    m.on('moveend',()=>{ const c=m.getCenter(); UIx.mapView={lat:c.lat,lon:c.lng,z:m.getZoom()}; Screens.stands.offBadge(); });
     m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.edit({id:uid(),name:'',lat:+e.latlng.lat.toFixed(5),lon:+e.latlng.lng.toFixed(5),height:'',goodWinds:[],notes:''},true); });
     m.on('click',e=>{ if (!UIx.measure) return; const p=[e.latlng.lat,e.latlng.lng]; if (!UIx.mA||UIx.mB){ UIx.mA=p; UIx.mB=null; } else UIx.mB=p; this.draw(); Screens.stands.panel(); });
-    this.draw();
+    this.draw(); Screens.stands.offBadge();
   },
   windFit(st){ const w=Weather.at(Screens.stands.windTime()); if (w.dir==null||!(st.goodWinds||[]).length) return ''; return st.goodWinds.includes(compass(w.dir))?'goodw':'badw'; },
   coneHalf: mph => mph==null?24 : mph<4?40 : mph<10?26 : 16,
   draw(){
     if (!this.map) return; const g=this.group; g.clearLayers();
+    // Outline every saved offline area for this map style, so you can see what works with no signal.
+    if (!UIx.measure) for (const a of (S.offlineAreas||[])){ if (a.style!==S.mapStyle) continue;
+      L.rectangle([[a.b[0],a.b[1]],[a.b[2],a.b[3]]],{color:'#d8b46a',weight:3,dashArray:'8 6',fill:!!UIx.offCheck,fillOpacity:0,interactive:false}).addTo(g);
+      L.marker([a.b[2],a.b[1]],{interactive:false,icon:L.divIcon({className:'offlab',html:`<span>${ic('down',14)} ${esc(a.name)}</span>`,iconSize:null,iconAnchor:[0,-4]})}).addTo(g); }
     for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand;
       const mk=L.marker([st.lat,st.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="pin ${isSel?'sel':''} ${this.windFit(st)}"></div><div class="pinlab">${esc(st.name)}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(g);
       mk.on('click',ev=>{ L.DomEvent.stopPropagation(ev); if (UIx.measure){ UIx.mA=[st.lat,st.lon]; UIx.mB=null; } else UIx.selStand=isSel?null:st.id; this.draw(); Screens.stands.panel(); }); }

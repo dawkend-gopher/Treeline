@@ -225,3 +225,9 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .uh-bench b{color:#7fd1a0;font-family:ui-monospace,Menlo,Consolas,monospace}
 @media(max-width:400px){.uh-bench{grid-template-columns:1fr auto auto}.uh-bench span:first-of-type{display:none}}
 .hrgrid .big{font-size:28px;line-height:1.1}
+
+/* Offline map clarity */
+.offbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;flex-wrap:wrap}
+.offok{color:var(--green2);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.offlab span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#d8b46a;color:#1b2620;font:600 12px/1.2 'Source Sans 3',sans-serif;padding:3px 8px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.offlab svg{stroke:#1b2620}

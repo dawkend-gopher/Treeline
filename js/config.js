@@ -25,6 +25,7 @@
 const RELEASE = {
   version: '1.12',
   notes: [
+    'Offline maps are easier to trust: saved areas have a gold outline, a badge tells you if the spot you\'re viewing is saved, and "Check offline" shows only what\'s saved on your phone, exactly as it looks with no signal.',
     'Factory loads from the list now bring their bullet length and minimum expansion speed where Federal publishes them, so spin drift and ethical range work automatically.',
     'Range sessions can now true your BC as well as your speed when you have groups out past about 600 yd. Inside that, a corrected speed alone explains your groups.',
     'Check scope clicks: a tall-target test that corrects a scope whose clicks move a little more or less than labeled.',

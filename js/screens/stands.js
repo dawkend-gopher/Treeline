@@ -21,9 +21,14 @@ Screens.stands = { label:'Stands',
       <div class="toolbar"><button data-locate>${ic('pin',18)} Locate me</button><button class="${UIx.measure?'on':''}" data-measure>${ic('arc',18)} ${UIx.measure?'Measuring':'Measure'}</button><button class="brass" data-addcenter>${ic('plus',18)} Add stand at crosshair</button></div>
       <div class="toolbar">${CONFIG.maps[S.mapStyle]&&CONFIG.maps[S.mapStyle].offline?`<button data-offsave>${ic('down',18)} Save this area offline</button>`:`<span class="tiny muted" style="align-self:center">To use the map with no signal, switch to a USGS map and save your area.</span>`}
         ${(S.offlineAreas||[]).length?`<button class="ghost" data-offlist>Saved areas (${S.offlineAreas.length})</button>`:''}</div>
+      ${(S.offlineAreas||[]).length&&CONFIG.maps[S.mapStyle]&&CONFIG.maps[S.mapStyle].offline?`<div class="offbar"><span id="offbadge" class="small"></span>
+        <button class="${UIx.offCheck?'brass':'ghost'}" data-offcheck aria-pressed="${!!UIx.offCheck}">${UIx.offCheck?'Back to live map':'Check offline'}</button></div>
+        ${UIx.offCheck?`<div class="callout small" style="margin:6px 0">Showing <b>only the map saved on this phone</b>, exactly what you'll see with no signal. Gray "not saved" squares won't be there in the woods.</div>`:''}`:''}
       <div id="mappanel"></div></div>`;
   },
   // ---------- offline areas ----------
+  offBadge(){ const el=$('#offbadge'), m=MapKit.map; if (!el||!m) return; const c=m.getCenter(), a=OfflineMaps.covering(c.lat,c.lng,S.mapStyle);
+    el.innerHTML = a ? `<span class="offok">${ic('check',16)} Saved for offline: <b>${esc(a.name)}</b></span>` : `<span class="muted">This spot isn't saved for offline</span>`; },
   offSave(){
     const m=MapKit.map; if (!m){ toast('The map is still loading'); return; }
     if (OfflineMaps.busy){ toast('A download is already running'); return; }
@@ -53,7 +58,7 @@ Screens.stands = { label:'Stands',
         <div class="row" style="margin-top:8px"><button data-offshow="${a.id}">${ic('map',18)} Show</button><button class="ghost" data-offdel="${a.id}">Delete</button></div></div>`).join('')}
       <p class="tiny muted">Map pictures are a few years old, so refresh a saved area now and then by deleting and saving it again.</p>`);
     box.addEventListener('click',async e=>{ const sh=e.target.closest('[data-offshow]'), dl=e.target.closest('[data-offdel]');
-      if (sh){ const a=S.offlineAreas.find(x=>x.id===sh.dataset.offshow); S.mapStyle=a.style; UIx.mapView={lat:(a.b[0]+a.b[2])/2,lon:(a.b[1]+a.b[3])/2,z:Math.min(16,a.z0+3)}; Store.save(); box.remove(); go(); }
+      if (sh){ const a=S.offlineAreas.find(x=>x.id===sh.dataset.offshow); S.mapStyle=a.style; UIx.mapView={lat:(a.b[0]+a.b[2])/2,lon:(a.b[1]+a.b[3])/2,z:Math.min(16,a.z0+3)}; UIx.offCheck=true; Store.save(); box.remove(); go(); }
       if (dl){ if (!dl.dataset.sure){ dl.dataset.sure=1; dl.textContent='Tap again to delete'; return; } dl.textContent='Deleting…'; await OfflineMaps.remove(dl.dataset.offdel); box.remove(); toast('Saved area deleted'); go(); } });
   },
   panel(){ const el=$('#mappanel'); if (!el) return; let h='';
@@ -120,6 +125,7 @@ Screens.stands = { label:'Stands',
         ()=>{ lo.lastChild.textContent=' Locate me'; toast('Location was blocked. Allow it in Chrome\'s site settings.'); },{enableHighAccuracy:true,timeout:15000}); };
     const os=$('[data-offsave]'); if (os) os.onclick=()=>this.offSave();
     const ol=$('[data-offlist]'); if (ol) ol.onclick=()=>this.offList();
+    const oc=$('[data-offcheck]'); if (oc) oc.onclick=()=>{ UIx.offCheck=!UIx.offCheck; go(); };
     const wh=$('#windh'); if (wh) wh.oninput=()=>{ UIx.windH=+wh.value; $('#windlab').textContent=this.windLabel(); MapKit.draw(); this.panel(); };
     if ($('#map')){ MapKit.mount(); this.panel(); }
   }

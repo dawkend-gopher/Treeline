@@ -42,3 +42,14 @@ const OfflineMaps = {
     for (const t of this.tiles(area.b,area.z0,area.z1)){ const u=this.url(area.style,t); if (!keep.has(u)) await c.delete(u); } },
   mb: b => b ? (b/1048576).toFixed(b<10485760?1:0)+' MB' : '—'
 };
+
+// Picture shown where a map square isn't saved (gray hatching with a note).
+OfflineMaps.missing = () => OfflineMaps._miss || (OfflineMaps._miss='data:image/svg+xml,'+encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><defs><pattern id="h" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="16" stroke="#8b8f87" stroke-width="3"/></pattern></defs><rect width="256" height="256" fill="#3b403c"/><rect width="256" height="256" fill="url(#h)" opacity=".35"/><text x="128" y="132" font-family="sans-serif" font-size="15" fill="#d9d6cc" text-anchor="middle">not saved</text></svg>'));
+// "Check offline" view: draws only what's saved on this phone, exactly as it will look with no signal.
+OfflineMaps.layer = (t) => { const Lyr=L.TileLayer.extend({ createTile(coords,done){ const img=document.createElement('img'); img.alt=''; const url=this.getTileUrl(coords);
+    const miss=()=>{ img.onload=()=>done(null,img); img.src=OfflineMaps.missing(); };
+    caches.open(OfflineMaps.CACHE).then(c=>c.match(url)).then(r=>r?r.blob():null).then(b=>{ if (!b) return miss(); const u=URL.createObjectURL(b); img.onload=()=>{ done(null,img); URL.revokeObjectURL(u); }; img.src=u; }).catch(miss);
+    return img; } }); return new Lyr(t.url,t.opt); };
+// Which saved area (for the current map style) covers a point, if any.
+OfflineMaps.covering = (lat,lon,style) => (S.offlineAreas||[]).find(a=>a.style===style&&lat>=a.b[0]&&lat<=a.b[2]&&lon>=a.b[1]&&lon<=a.b[3]) || null;

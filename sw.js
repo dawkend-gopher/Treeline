@@ -1,6 +1,6 @@
 /* Treeline offline helper. Bump VERSION whenever you upload a new index.html. */
 const CH = /\/dev\/$/.test(self.registration.scope) ? 'dev-' : 'live-';   // the preview copy keeps separate caches
-const VERSION = CH + 'treeline-d14';
+const VERSION = CH + 'treeline-d15';
 const SHELL = ['./', './index.html', './css/app.css', './js/config.js', './js/core.js', './js/util.js', './js/data.js', './js/draw.js', './js/offline.js', './js/photos.js', './js/rangelog.js', './js/weather.js', './js/explain.js', './js/ui.js', './js/screens/_shared.js', './js/screens/forecast.js', './js/screens/locker.js', './js/screens/range.js', './js/screens/zero.js', './js/screens/stands.js', './js/screens/journal.js', './js/screens/stand.js', './js/screens/setup.js', './js/screens/recover.js', './js/main.js',
   './ammo.json', './manifest.json', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css',
@@ -23,7 +23,7 @@ self.addEventListener('fetch', e => {
   if (TILE_HOSTS.some(h => url.hostname.endsWith(h))) {                       // map squares: saved as you view them
     e.respondWith(caches.open('tiles').then(async c => {
       const saved = await caches.open('offline-tiles').then(o => o.match(req.url)); if (saved) return saved;   // areas you chose to save
-      const hit = await c.match(req); if (hit) return hit;
+      const hit = await c.match(req); if (hit && !(req.mode === 'cors' && hit.type === 'opaque')) return hit;   // sealed copies can't answer a readable request
       const res = await fetch(req); if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); trimTiles(); } return res; }));
     return;
   }

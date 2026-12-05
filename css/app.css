@@ -231,3 +231,7 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .offok{color:var(--green2);font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .offlab span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#d8b46a;color:#1b2620;font:600 12px/1.2 'Source Sans 3',sans-serif;padding:3px 8px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .offlab svg{stroke:#1b2620}
+
+.covlist{margin-top:8px}
+.covrow{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:3px 0}
+.covrow b{text-align:right}

@@ -49,15 +49,26 @@ Screens.stands = { label:'Stands',
       const area={id:uid(), name:box.querySelector('#off_n').value||'Saved area', style, b, z0, z1};
       try{ const r=await OfflineMaps.save(area, j=>{ prog.textContent=`Saving… ${Math.round(j.done/j.total*100)}% (${OfflineMaps.mb(j.bytes)})`; });
         if (r.stopped){ prog.textContent='Stopped. Nothing was added to your saved areas.'; go_.disabled=false; stop.hidden=true; return; }
-        box.remove(); toast(`Saved ${area.name}${r.failed?` (${r.failed} squares missing; save again to fill them in)`:''}`); go(); }
+        box.remove(); toast(r.failed?`Saved ${area.name}, but ${r.failed} squares didn't download. Open Saved areas → Fill in missing.`:`Saved ${area.name}: every square downloaded`); go(); }
       catch(e){ prog.textContent=e.message; go_.disabled=false; stop.hidden=true; } };
   },
   offList(){
     const box=openSheet(`<div class="hd"><h2>Saved map areas</h2><button class="ghost" data-x>Close</button></div>
-      ${(S.offlineAreas||[]).map(a=>`<div class="card"><div class="hd"><div><h3>${esc(a.name)}</h3><div class="tiny muted">${esc((CONFIG.maps[a.style]||{}).label||a.style)} · ${OfflineMaps.mb(a.bytes)} · saved ${new Date(a.at).toLocaleDateString()}</div></div></div>
-        <div class="row" style="margin-top:8px"><button data-offshow="${a.id}">${ic('map',18)} Show</button><button class="ghost" data-offdel="${a.id}">Delete</button></div></div>`).join('')}
+      ${(S.offlineAreas||[]).map(a=>`<div class="card" data-area="${a.id}"><div class="hd"><div><h3>${esc(a.name)}</h3><div class="tiny muted">${esc((CONFIG.maps[a.style]||{}).label||a.style)} · ${OfflineMaps.mb(a.bytes)} · saved ${new Date(a.at).toLocaleDateString()}</div></div></div>
+        <div class="covlist small" data-cov="${a.id}">Checking what's saved…</div>
+        <div class="row" style="margin-top:8px"><button data-offshow="${a.id}">${ic('map',18)} Show</button><button class="brass" data-offfill="${a.id}" hidden>${ic('down',18)} Fill in missing</button><button class="ghost" data-offdel="${a.id}">Delete</button></div>
+        <div class="small" data-offprog="${a.id}"></div></div>`).join('')}
       <p class="tiny muted">Map pictures are a few years old, so refresh a saved area now and then by deleting and saving it again.</p>`);
-    box.addEventListener('click',async e=>{ const sh=e.target.closest('[data-offshow]'), dl=e.target.closest('[data-offdel]');
+    // Coverage, zoom level by zoom level (zoomed-out first, close-up last)
+    const covHtml=(a,cov)=>{ const zs=Object.keys(cov.byZoom).map(Number).sort((x,y)=>x-y), lab=(z,i)=>i===zs.length-1?'Close-up':i===0?'Zoomed out':`Zoom ${z}`;
+      return zs.map((z,i)=>{ const c=cov.byZoom[z], p=Math.round(c.have/c.all*100); return `<div class="covrow"><span>${lab(z,i)}</span><div class="meter"><i style="width:${p}%;background:${p===100?'var(--green2)':p>=50?'var(--brassbg)':'var(--ox)'}"></i></div><b>${p}%</b></div>`; }).join('')
+        +(cov.have<cov.all?`<div class="tiny muted" style="margin-top:4px">${cov.all-cov.have} of ${cov.all} squares missing.${a.codes&&Object.keys(a.codes).length?` Last try, the server answered: ${esc(Object.entries(a.codes).map(([k,v])=>`${k==='network'?'no connection':'error '+k} ×${v}`).join(', '))}.`:''}</div>`:`<div class="tiny" style="color:var(--green2);margin-top:4px">${ic('check',14)} Fully saved</div>`); };
+    (S.offlineAreas||[]).forEach(async a=>{ const cov=await OfflineMaps.coverage(a), el=box.querySelector(`[data-cov="${a.id}"]`); if (!el) return; el.innerHTML=covHtml(a,cov); const f=box.querySelector(`[data-offfill="${a.id}"]`); if (f) f.hidden=cov.have>=cov.all; });
+    box.addEventListener('click',async e=>{ const fi=e.target.closest('[data-offfill]');
+      if (fi){ if (OfflineMaps.busy){ toast('A download is already running'); return; } const a=S.offlineAreas.find(x=>x.id===fi.dataset.offfill), pr=box.querySelector(`[data-offprog="${a.id}"]`); fi.disabled=true;
+        try{ const r=await OfflineMaps.save(a, j=>{ pr.textContent=`Filling in… ${Math.round(j.done/j.total*100)}%`; }); pr.textContent=r.cov.have>=r.cov.all?'Done: every square is saved.':`${r.cov.all-r.cov.have} squares still missing. Try again on Wi-Fi in a little while.`;
+          box.querySelector(`[data-cov="${a.id}"]`).innerHTML=covHtml(a,r.cov); fi.hidden=r.cov.have>=r.cov.all; }catch(err){ pr.textContent=err.message; } fi.disabled=false; return; }
+      const sh=e.target.closest('[data-offshow]'), dl=e.target.closest('[data-offdel]');
       if (sh){ const a=S.offlineAreas.find(x=>x.id===sh.dataset.offshow); S.mapStyle=a.style; UIx.mapView={lat:(a.b[0]+a.b[2])/2,lon:(a.b[1]+a.b[3])/2,z:Math.min(16,a.z0+3)}; UIx.offCheck=true; Store.save(); box.remove(); go(); }
       if (dl){ if (!dl.dataset.sure){ dl.dataset.sure=1; dl.textContent='Tap again to delete'; return; } dl.textContent='Deleting…'; await OfflineMaps.remove(dl.dataset.offdel); box.remove(); toast('Saved area deleted'); go(); } });
   },

@@ -42,6 +42,8 @@ Screens.setup = { label:'Setup',
       <div class="card"><h3>${ic('target')} What you're hunting</h3><div class="choice">${Object.entries(CONFIG.species).map(([k,v])=>`<button class="${S.species===k?'on':''}" data-sp="${k}">${esc(v.label)}</button>`).join('')}</div>
         <label for="s_legal">Legal light, minutes before and after ${q('legal')}</label><input id="s_legal" type="number" inputmode="decimal" data-legal value="${S.legalMin}">
         <label for="s_alt">Elevation at your spot (ft)</label><input id="s_alt" type="number" inputmode="decimal" data-alt value="${S.env.altFt}"></div>
+      <div class="card"><h3>${ic('eye')} Text size</h3><p class="small muted" style="margin:4px 0 8px">Make everything bigger and easier to read.</p>
+        <div class="seg seg3">${[[1,'Normal'],[1.15,'Large'],[1.3,'Extra large']].map(([v,l])=>`<button class="${(+S.textScale||1)===v?'on':''}" data-tz="${v}">${l}</button>`).join('')}</div></div>
       ${S.species==='deer'?this.whitetail():''}
       ${ON_CLAUDE?'':`<div class="card"><h3>${ic('rifle')} Install Treeline</h3><p class="small" style="margin-top:4px">Put Treeline on your home screen so it opens like an app and works offline in the woods.</p>
         ${UIx.installEvt?`<button class="brass" data-install>Install app</button>`:`<p class="small muted">In Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> (or <b>Install app</b>). If it's already installed, you're set.</p>`}</div>`}
@@ -53,6 +55,7 @@ Screens.setup = { label:'Setup',
       <details class="card"><summary><b>Data sources and credits</b></summary>
         <ul class="small" style="padding-left:20px;margin-top:8px">
           <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</li>
+          <li>Normal temperatures: <a href="https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals" target="_blank" rel="noopener">NOAA 1991–2020 U.S. Climate Normals</a> (public domain)</li>
           <li>Weather alerts: U.S. National Weather Service (public domain). Treeline is not a warning service.</li>
           <li>USGS aerial and topo maps: U.S. Geological Survey, The National Map (public domain)</li>
           <li>Satellite map: Esri, Maxar, Earthstar Geographics and the GIS user community</li>
@@ -82,10 +85,11 @@ Screens.setup = { label:'Setup',
     $('[data-loc]').onchange=e=>{ S.location.name=e.target.value; Store.save(); };
     $('[data-coords]').onchange=e=>{ const m=e.target.value.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
       if (!m || Math.abs(+m[1])>90 || Math.abs(+m[2])>180){ toast('Couldn\'t read those coordinates'); return; }
-      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Normals.load(); Weather.load(true).then(()=>toast('Location saved')); };
+      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Weather.load(true).then(()=>toast('Location saved')); };
     $('[data-gps]').onclick=()=>{ if (!navigator.geolocation){ toast('Location isn\'t available here'); return; }
       navigator.geolocation.getCurrentPosition(p=>{ S.location.lat=+p.coords.latitude.toFixed(4); S.location.lon=+p.coords.longitude.toFixed(4); Store.save(); Weather.load(true); go(); },
         ()=>toast('Location is blocked here. Paste coordinates instead.'),{timeout:10000}); };
+    $$('[data-tz]').forEach(b=>b.onclick=()=>{ S.textScale=+b.dataset.tz; Store.save(); go(); });
     if ($('#wtcard')){ const W=this.wtDraft(), dirty=()=>{ $('#wtdirty').textContent=this.wtDirty()?'You have unsaved changes.':''; };
       $$('[data-wtg]').forEach(b=>b.onclick=()=>{ W.tg=b.dataset.wtg; go(); });
       const rd=()=>{ W.m=+$('#rd_m').value; W.d=+$('#rd_d').value; $('#rdpeak').innerHTML=this.wtPeak(W)||'Pick both a month and a day.'; dirty(); };

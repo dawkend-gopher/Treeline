@@ -20,12 +20,12 @@ const Photos = {
   async url(id){ if (this.urls[id]) return this.urls[id]; const b=await this.tx('readonly',st=>st.get(id)); if (!b) return null; return this.urls[id]=URL.createObjectURL(b); },
   async del(ids){ for (const id of ids||[]){ await this.tx('readwrite',st=>st.delete(id)); if (this.urls[id]){ URL.revokeObjectURL(this.urls[id]); delete this.urls[id]; } } },
   // For backups: every photo still used by a sit, as text.
-  async exportAll(){ const ids=new Set(S.log.flatMap(e=>e.photos||[])), out={};
+  async exportAll(){ const ids=new Set([...S.log.flatMap(e=>e.photos||[]),...(S.cams||[]).map(c=>c.photo)]), out={};
     for (const id of ids){ const b=await this.tx('readonly',st=>st.get(id)).catch(()=>null); if (b) out[id]=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); }); }
     return out; },
   async importAll(map){ let n=0; for (const [id,data] of Object.entries(map||{})){ try{ const b=await (await fetch(data)).blob(); await this.tx('readwrite',st=>st.put(b,id)); n++; }catch(e){} } return n; },
   // Clean-up: remove photos nothing refers to anymore (not a sit, a snapshot, or the safety copy).
-  async gc(){ const keep=new Set(); const add=d=>{ for (const e of arr(d&&d.log)) for (const id of e.photos||[]) keep.add(id); };
+  async gc(){ const keep=new Set(); const add=d=>{ for (const e of arr(d&&d.log)) for (const id of e.photos||[]) keep.add(id); for (const c of arr(d&&d.cams)) keep.add(c.photo); };
     add(S); for (const s of Snapshots.list()) add(s.data); add(Backup.safety()&&Backup.safety().data);
     const keys=await this.tx('readonly',st=>st.getAllKeys()); for (const id of keys||[]) if (!keep.has(id)) await this.del([id]); },
   // Fill <img data-photo="id"> elements on screen.

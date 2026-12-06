@@ -81,8 +81,8 @@ const Geo = {
 const MapKit = {
   map:null, group:null, loading:null,
   load(){ if (window.L) return Promise.resolve(); if (this.loading) return this.loading;
-    this.loading=new Promise((res,rej)=>{ const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-      const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload=()=>res(); sc.onerror=()=>{ this.loading=null; rej(); }; document.head.appendChild(sc); });
+    this.loading=new Promise((res,rej)=>{ const css=document.createElement('link'); css.rel='stylesheet'; css.href='vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+      const sc=document.createElement('script'); sc.src='vendor/leaflet/leaflet.js'; sc.onload=()=>res(); sc.onerror=()=>{ this.loading=null; rej(); }; document.head.appendChild(sc); });
     return this.loading; },
   async mount(){
     const el=$('#map'); if (!el) return;
@@ -92,10 +92,10 @@ const MapKit = {
     const sel=S.stands.find(x=>x.id===UIx.selStand&&x.lat), first=S.stands.find(x=>x.lat);
     const v=UIx.mapView || (sel?{lat:sel.lat,lon:sel.lon,z:17}:first?{lat:first.lat,lon:first.lon,z:16}:{lat:S.location.lat,lon:S.location.lon,z:14});
     const m=this.map=L.map(el,{zoomControl:true}).setView([v.lat,v.lon],v.z);
-    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.sat; (t.offline&&'caches' in window&&(S.offlineAreas||[]).length ? OfflineMaps.layer(t,!!UIx.offCheck) : L.tileLayer(t.url,t.opt)).addTo(m);
+    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.usgsSat; (t.offline&&'caches' in window&&(S.offlineAreas||[]).length ? OfflineMaps.layer(t,!!UIx.offCheck) : L.tileLayer(t.url,t.opt)).addTo(m);
     this.group=L.layerGroup().addTo(m);
     m.on('moveend',()=>{ const c=m.getCenter(); UIx.mapView={lat:c.lat,lon:c.lng,z:m.getZoom()}; Screens.stands.offBadge(); });
-    m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.edit({id:uid(),name:'',lat:+e.latlng.lat.toFixed(5),lon:+e.latlng.lng.toFixed(5),height:'',goodWinds:[],notes:''},true); });
+    m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.addAt(+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)); });
     m.on('click',e=>{ if (!UIx.measure) return; const p=[e.latlng.lat,e.latlng.lng]; if (!UIx.mA||UIx.mB){ UIx.mA=p; UIx.mB=null; } else UIx.mB=p; this.draw(); Screens.stands.panel(); });
     this.draw(); Screens.stands.offBadge();
   },
@@ -107,6 +107,9 @@ const MapKit = {
     if (!UIx.measure) for (const a of (S.offlineAreas||[])){ if (a.style!==S.mapStyle) continue;
       L.rectangle([[a.b[0],a.b[1]],[a.b[2],a.b[3]]],{color:'#d8b46a',weight:3,dashArray:'8 6',fill:!!UIx.offCheck,fillOpacity:0,interactive:false}).addTo(g);
       L.marker([a.b[2],a.b[1]],{interactive:false,icon:L.divIcon({className:'offlab',html:`<span>${ic('down',14)} ${esc(a.name)}</span>`,iconSize:null,iconAnchor:[0,-4]})}).addTo(g); }
+    if (!UIx.measure) for (const f of (S.foods||[])){ if (!f.lat) continue; const s=Foods.statusAt(f,Screens.stands.windTime())||'';
+      const fm=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="food f-${s.replace(' ','').toLowerCase()||'none'}"></div><div class="pinlab">${esc(f.name)}${s?` · ${esc(s)}`:''}</div>`,iconSize:[18,18],iconAnchor:[9,9]})}).addTo(g);
+      fm.on('click',ev=>{ L.DomEvent.stopPropagation(ev); Foods.edit(f,false); }); }
     for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand;
       const mk=L.marker([st.lat,st.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="pin ${isSel?'sel':''} ${this.windFit(st)}"></div><div class="pinlab">${esc(st.name)}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(g);
       mk.on('click',ev=>{ L.DomEvent.stopPropagation(ev); if (UIx.measure){ UIx.mA=[st.lat,st.lon]; UIx.mB=null; } else UIx.selStand=isSel?null:st.id; this.draw(); Screens.stands.panel(); }); }
@@ -115,7 +118,11 @@ const MapKit = {
     if (w.dir!=null && !UIx.measure){ const down=(w.dir+180)%360, R=CONFIG.scentConeMeters, half=this.coneHalf(w.wind);
       for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand, cone=[[st.lat,st.lon]];
         for (let a=-half;a<=half;a+=half/4) cone.push(Geo.dest(st.lat,st.lon,down+a,R));
-        L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:isSel||!UIx.selStand?.3:.12,interactive:false}).addTo(g); }
+        L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:isSel||!UIx.selStand?.3:.12,interactive:false}).addTo(g);
+        // Thermal drift: a dashed blue cone along the slope when the wind is light enough for it to matter.
+        const tt=Screens.stands.windTime(), td=Thermals.dir(st,tt), ts=Thermals.strength(st,w.wind);
+        if (td!=null && ts>0){ const tc=[[st.lat,st.lon]], Rt=R*(.35+.2*ts); for (let a=-30;a<=30;a+=10) tc.push(Geo.dest(st.lat,st.lon,td+a,Rt));
+          L.polygon(tc,{color:'#3a7bbf',weight:2,dashArray:'5 5',fill:true,fillColor:'#3a7bbf',fillOpacity:.12,interactive:false}).addTo(g); } }
       const st=S.stands.find(x=>x.id===UIx.selStand&&x.lat);
       if (st){ const s0=Geo.dest(st.lat,st.lon,w.dir,R*.9), s1=Geo.dest(st.lat,st.lon,w.dir,R*.18);
         L.polyline([s0,s1],{color:'#f4efe3',weight:5,interactive:false}).addTo(g);

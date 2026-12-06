@@ -79,32 +79,37 @@ Screens.range = { label:'Range card',
   // marks only match their values at the calibrated power, so the drawing scales them at other powers.
   bdcSVG(r,t,yd,k){
     const f=t.sfp&&+r.retMag?(+r.retMag)/(+S.env.mag||+r.retMag):1, m=v=>v*Ballistics.inPerUnit(t.unit,yd)*k*f;   // MOA -> svg units
+    if (!t.windPost){ // custom BDC: thin crosshair with the user's marks; no side posts we don't know about
+      let g=`<g stroke="#111" stroke-width=".5"><line x1="-60" x2="60" y1="0" y2="0"/><line y1="-60" y2="60" x1="0" x2="0"/>`;
+      t.bdc.forEach((v,i)=>{ const L=2.4+i*.4; g+=`<line x1="${-L}" x2="${L}" y1="${m(v)}" y2="${m(v)}"/>`; }); return g+'</g>'; }
     let g=`<g stroke="#111" stroke-width=".5" stroke-linecap="butt"><line x1="${-m(t.windPost)}" x2="${m(t.windPost)}" y1="0" y2="0"/><line y1="-50" y2="${m(t.bdc[t.bdc.length-1])}" x1="0" x2="0"/>`;
     g+=`<line x1="${-m(t.windPost)}" x2="-60" y1="0" y2="0" stroke-width="2.6"/><line x1="${m(t.windPost)}" x2="60" y1="0" y2="0" stroke-width="2.6"/><line y1="${m(t.bdc[t.bdc.length-1])}" y2="60" x1="0" x2="0" stroke-width="2.6"/>`;
     for (let w=t.step; w<t.windPost-.01; w+=t.step) g+=`<line x1="${m(w)}" x2="${m(w)}" y1="-1.3" y2="1.3"/><line x1="${-m(w)}" x2="${-m(w)}" y1="-1.3" y2="1.3"/>`;
     t.bdc.slice(0,-1).forEach((v,i)=>{ const L=[2.4,3,3.6][i]||3; g+=`<line x1="${-L}" x2="${L}" y1="${m(v)}" y2="${m(v)}"/>`; });
     return g+'</g>'; },
   // Which yardage each BDC mark matches with this rifle, load and zero, next to the maker's sample chart.
-  bdcCard(r,l){ const t=reticleOf(r); if (!t.bdc) return '';
+  bdcCard(r,l){ const t=reticleOf(r);
+    if (t.custom&&t.empty) return `<div class="card" id="bdccard"><h3>${ic('scope')} Your BDC marks</h3><p class="small">Add your scope's mark values in <b>Locker → Edit rifle → BDC marks</b> (from your scope's manual), and Treeline will show which yardage each mark matches for your load.</p></div>`;
+    if (!t.bdc) return '';
     const e={...S.env,windMph:0,inclineDeg:0}, Y=[...Array(240)].map((_,i)=>(i+1)*5), rows=tbl(r,l,e,Y);
     const hold=x=>-x.dropIn/Ballistics.inPerUnit(t.unit,x.yd);
     const yds=t.bdc.map(v=>{ for (let i=1;i<rows.length;i++){ const a=rows[i-1],b=rows[i]; if (b.yd<=+r.zeroYd) continue; const ha=hold(a),hb=hold(b);
       if (ha<v && hb>=v) return Math.round(a.yd+(v-ha)/(hb-ha)*5); } return null; });
-    const cal=r.caliber||'', C=t.classes.find(c=>c.id==='B'&&c.re.test(cal))||t.classes.find(c=>c.re.test(cal));
+    const cal=r.caliber||'', C=(t.classes||[]).length&&t.classes.find(c=>c.id==='B'&&c.re.test(cal))||t.classes.find(c=>c.re.test(cal));
     const eth=Hunting.ethical(r,l), maxYd=eth&&eth.lim&&eth.lim.yd<1000?eth.lim.yd:null;
-    return `<div class="card" id="bdccard"><div class="hd"><h3>${ic('scope')} Your ${esc(t.name)} marks</h3>${q('retmag')}</div>
+    return `<div class="card" id="bdccard"><div class="hd"><h3>${ic('scope')} Your ${esc(t.custom?"BDC":t.name)} marks</h3>${q('retmag')}</div>
       <p class="small muted" style="margin:4px 0 8px">Which distance each mark matches with <b>${esc(l.name)}</b>, a ${r.zeroYd} yd zero and today's conditions.</p>
       <div class="tablewrap"><table><thead><tr><th>Mark</th><th>${t.unit}</th><th>Your yd</th>${C?`<th>Vortex ${C.id}</th>`:''}</tr></thead><tbody>
         <tr class="hl"><td>Crosshair</td><td>0</td><td>${r.zeroYd}</td>${C?`<td>${C.zero}</td>`:''}</tr>
-        ${t.bdc.map((v,i)=>`<tr><td>${esc(['1st hashmark','2nd hashmark','3rd hashmark','Top of post'][i]||t.bdcNames[i])}</td><td>${v}</td><td><b>${yds[i]?yds[i]:'beyond 1,200'}</b>${maxYd&&yds[i]&&yds[i]>maxYd?' <span class="tiny" style="color:var(--ox)">past your ethical range</span>':''}</td>${C?`<td>${C.yd[i]}</td>`:''}</tr>`).join('')}
+        ${t.bdc.map((v,i)=>`<tr><td>${esc(t.custom?t.bdcNames[i]:['1st hashmark','2nd hashmark','3rd hashmark','Top of post'][i]||t.bdcNames[i])}</td><td>${v}</td><td><b>${yds[i]?yds[i]:'beyond 1,200'}</b>${maxYd&&yds[i]&&yds[i]>maxYd?' <span class="tiny" style="color:var(--ox)">past your ethical range</span>':''}</td>${C?`<td>${C.yd[i]}</td>`:''}</tr>`).join('')}
       </tbody></table></div>
       ${C?`<p class="tiny muted" style="margin:6px 0 0">Vortex ${C.id} = Vortex's sample chart for ${esc(C.cal)}.</p>`:''}
       ${C&&+C.zero!==+r.zeroYd?`<div class="callout small" style="margin-top:8px">Vortex's class ${C.id} chart (${esc(C.cal)}) assumes a <b>${C.zero} yd zero</b>. You're zeroed at ${r.zeroYd} yd, so go by your yards, not theirs.</div>`:''}
       <div class="warn tiny" style="margin-top:10px">${r.retMag?`Turn your scope to <b>${esc(r.retMag)}x</b> before holding on a mark. `:`Set the power your marks are true at (Locker → Edit rifle). `}${esc(t.calNote)} Confirm each mark on paper before you hunt.</div>
-      <details style="margin-top:8px"><summary class="small"><b>Vortex's sample chart for every class</b></summary>
+      ${(t.classes||[]).length?`<details style="margin-top:8px"><summary class="small"><b>Vortex's sample chart for every class</b></summary>
         <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>Class</th><th>Zero</th>${t.bdcShort.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>
         ${t.classes.map(c=>`<tr><td><b>${c.id}</b> ${esc(c.name)}<div class="tiny muted">${esc(c.cal)}</div></td><td>${c.zero}</td>${c.yd.map(y=>`<td>${y}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <p class="tiny muted">From Vortex's Dead-Hold BDC MOA reticle manual. Vortex calls these a representative sample to check before hunting. Windage marks are 2 MOA apart, and the thick side posts start 8 MOA from center.</p></details></div>`; },
+        <p class="tiny muted">From Vortex's Dead-Hold BDC MOA reticle manual. Vortex calls these a representative sample to check before hunting. Windage marks are 2 MOA apart, and the thick side posts start 8 MOA from center.</p></details>`:''}</div>`; },
   // A clean printable dope card for this rifle and load, saved as a picture.
   async card(){
     const r=rifle(), l=curLoad(), e=S.env, t=reticleOf(r), m=effMV(r,l), L=Lp(r,l);

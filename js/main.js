@@ -8,10 +8,11 @@ function go(){
   catch(err){ $('#view').innerHTML = `<div class="wrap"><div class="warn">Something broke on this screen: ${esc(err.message)}</div></div>`; console.error(err); }
   if (UIx.lastTab===cur) window.scrollTo(0,y); else window.scrollTo(0,0);
   document.body.classList.toggle('night', cur==='stand');
+  applyTextSize();
   if (UIx.lastTab!==cur && S.onboarded && !$('.sheet')) setTimeout(()=>Coach.start(cur),400);
   UIx.lastTab=cur;
 }
-window.addEventListener('hashchange', ()=>{ Coach.clear(); UIx.hour=null; if (MapKit.map && location.hash!=='#stands'){ MapKit.map.remove(); MapKit.map=null; } go(); });
+window.addEventListener('hashchange', ()=>{ if (Share.check()){ go(); return; } Coach.clear(); UIx.hour=null; if (MapKit.map && location.hash!=='#stands'){ MapKit.map.remove(); MapKit.map=null; } go(); });
 
 /* ---------- start ---------- */
 /* Start-up never overwrites data it can't read: problems open the Rescue screen instead. */
@@ -26,6 +27,7 @@ function boot(){
   }
   Store.pill(); go();
   if (!S.onboarded) Wizard.open();
+  else if (Share.check()) go();
   else if (S.seenVersion!==RELEASE.version) Release.show();
   return true;
 }
@@ -39,7 +41,7 @@ if (booted){
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); UIx.installEvt=e; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE) Backup.persist().then(v=>{ UIx.persist=v; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
-Weather.load().then(()=>{ if (!$('.sheet') && !Store.locked) go(); });
+Weather.load().then(()=>{ if (!$('.sheet') && !Store.locked) go(); Thermals.fillAll().then(n=>{ if (n && location.hash.replace('#','')==='stands' && !$('.sheet')) go(); }); });
 Normals.load().then(()=>{ UIx.weekKey=null; if (location.hash.replace('#','')in{'':1,forecast:1} && !$('.sheet') && !Store.locked) go(); });
 Store.connect(remote=>{
   if (remote && remote.rifles && remote.rifles.length && (remote.updated||0) >= (S.updated||0)){

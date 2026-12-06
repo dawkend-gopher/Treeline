@@ -44,26 +44,36 @@ function ruttingMoon(year){
   return null;
 }
 
-/* ---------- Normal high temperature for the date (10 years of Open-Meteo history) ---------- */
+/* ---------- Normal high temperature for the date ----------
+   NOAA's 1991-2020 U.S. Climate Normals (public domain), bundled in data/normals as 2-degree tiles
+   of weather stations with 12 monthly normal highs. Treeline blends the 3 nearest stations and
+   smooths between months to get a normal high for every day of the year. */
 const Normals = (() => {
-  const KEY=KEYP+'normals';
+  const KEY=KEYP+'normals2';
   let n=null; try{ n=JSON.parse(localStorage.getItem(KEY)||'null'); }catch(e){}
   const near=()=>n && Math.abs(n.lat-S.location.lat)<.15 && Math.abs(n.lon-S.location.lon)<.15;
   const doy=t=>{ const d=new Date(t), s=new Date(d.getFullYear(),0,1); return Math.min(365,Math.floor((d-s)/DAY)); };
+  const km=(a,b,c,d)=>{ const R=6371, x=(d-b)*Math.PI/180*Math.cos((a+c)/2*Math.PI/180), y=(c-a)*Math.PI/180; return R*Math.hypot(x,y); };
+  // Monthly values sit at mid-month; days in between are smoothed with a cosine blend.
+  const daily=m=>{ const mid=[15,45,74,105,135,166,196,227,258,288,319,349], out=[];
+    for (let d=0; d<366; d++){ let i=mid.findIndex(x=>x>d); if (i<0) i=12; const i0=(i+11)%12, i1=i%12;
+      const d0=i===0?mid[11]-365:mid[i0], d1=i===12?mid[0]+365:mid[i1], f=(d-d0)/(d1-d0), w=(1-Math.cos(f*Math.PI))/2;
+      out.push(Math.round((m[i0]*(1-w)+m[i1]*w)*10)/10); }
+    return out; };
   async function load(){
-    if (near() && Date.now()-n.at<180*DAY) return;
-    try{ const {lat,lon}=S.location, y=new Date().getFullYear(), s=`${y-10}-01-01`, e=`${y-1}-12-31`;
-      const url=`https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${s}&end_date=${e}&daily=temperature_2m_max&temperature_unit=fahrenheit&timezone=auto`;
-      const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),12000);
-      const j=await (await fetch(url,{signal:ctl.signal})).json(); clearTimeout(tm);
-      const sum=new Array(366).fill(0), cnt=new Array(366).fill(0);
-      j.daily.time.forEach((d,i)=>{ const v=j.daily.temperature_2m_max[i]; if (v==null) return; const k=doy(new Date(d+'T12:00').getTime());
-        for (let o=-7;o<=7;o++){ const kk=(k+o+366)%366; sum[kk]+=v; cnt[kk]++; } });   // ±7-day window smooths it
-      n={lat,lon,at:Date.now(),hi:sum.map((s,i)=>cnt[i]?Math.round(s/cnt[i]*10)/10:null)};
+    if (near() && Date.now()-n.at<365*DAY) return;
+    try{ const {lat,lon}=S.location, ta=Math.floor(lat/2)*2, to=Math.floor(lon/2)*2, st=[];
+      for (const da of [-2,0,2]) for (const dob of [-2,0,2]){
+        try{ const r=await fetch(`data/normals/${ta+da}_${to+dob}.json`); if (r.ok) st.push(...await r.json()); }catch(e){} }
+      const best=st.map(s=>({s,d:km(lat,lon,s[0],s[1])})).sort((a,b)=>a.d-b.d).slice(0,3).filter(x=>x.d<150);
+      if (!best.length) return;
+      const w=best.map(x=>1/Math.max(1,x.d)**2), W=w.reduce((a,b)=>a+b,0);
+      const m=[...Array(12)].map((_,i)=>best.reduce((a,x,j)=>a+x.s[2][i]*w[j],0)/W);
+      n={lat,lon,at:Date.now(),km:Math.round(best[0].d),hi:daily(m)};
       try{ localStorage.setItem(KEY,JSON.stringify(n)); }catch(e){}
     }catch(e){}
   }
-  return {load, hi:t=>near()?n.hi[doy(t)]:null};
+  return {load, hi:t=>near()?n.hi[doy(t)]:null, km:()=>near()?n.km:null};
 })();
 // Forecast high for the day that starts at d0 (memoized per load).
 const dayHigh = (() => { let key='', m={}; return d0=>{ const k=Weather.updated+'|'+Weather.status; if (k!==key){ key=k; m={}; }
@@ -176,6 +186,7 @@ const SeasonGuide = {
       <details style="margin-top:6px"><summary class="small"><b>How to plan the whole season</b></summary>
         <ul class="small" style="padding-left:20px;margin:8px 0">${this.GOAL[tg].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
       ${this.rutStrip()}
+      ${(()=>{ const act=(S.foods||[]).filter(f=>Foods.active(f,Date.now())); return act.length?`<p class="small" style="margin:8px 0 0">${ic('tree',14)} Producing now: ${act.map(f=>`<b>${esc(f.name)}</b> (${esc(Foods.statusAt(f,Date.now()).toLowerCase())})`).join(', ')}</p>`:(tg!=='buck'&&(S.foods||[]).length===0?'<p class="tiny muted" style="margin:8px 0 0">Tip: mark food sources on the Stands map and update them as they start producing.</p>':''); })()}
       ${Rut.set()?`<button class="ghost tiny" data-setrut style="margin-top:8px;min-height:34px;padding:0 12px">Change breeding date or settings</button>`:''}
       ${sp.calibrated?'<div class="tiny muted" style="margin-top:8px">Weights are tuned to your journal. See Journal for details.</div>':''}</div>`; },
   // Rut calendar: about 4½ months of phases around your breeding date, built in HTML so the

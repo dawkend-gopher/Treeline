@@ -23,8 +23,17 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.13',
+  version: '1.14',
   notes: [
+    'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
+    'Meat care: the Forecast tells you if it\'s cold enough to hang a deer or whether it needs a cooler today, based on health-department and extension guidance. The harvest log now tracks where the meat is and how many pounds you got.',
+    'Thermals: on light-wind days, Treeline shows how air sliding down or up the slope at each stand can carry your scent, as a dashed blue cone on the map.',
+    'Food sources: mark oaks, plots and fields on the Stands map and update how they\'re producing. Your journal learns which ones bring deer.',
+    'Trail cameras: add camera photos to a stand. Treeline reads when each was taken and shows what time of day deer pass by.',
+    'Also new: a 14-day outlook, a Large text option, Custom BDC reticles (type your scope\'s marks), sharing places with a buddy by link, and a refreshed first-time setup.',
+    'Maps: USGS aerial is now the default, and the Topo and Street maps were replaced by USGS topo (free government maps you can also save offline). The sharper Esri satellite map is still there.',
+    'Normal temperatures for the hunt score now come from NOAA\'s official 1991–2020 climate normals, built into the app, so they work offline too.',
+    'Fonts and the map engine are now stored in the app, so it loads faster and sends less to outside servers.',
     'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
     'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',
     'The moon is now a small tie-breaker you control (0 to 15%), with a new panel on what hunters believe and what the studies found, including this season\'s Rutting Moon.',
@@ -46,13 +55,13 @@ const CONFIG = {
   clicksPerTurn: 60,
   // Map styles. Free public sources, fine for personal use; switch to a paid provider if the app goes public.
   maps: {
-    sat:   {label:'Satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}},
-    topo:  {label:'Topo',      url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opt:{maxZoom:17, subdomains:'abc', attribution:'© OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC-BY-SA)'}},
-    street:{label:'Street',    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, attribution:'© OpenStreetMap contributors'}},
-    // US government maps (public domain). These are the only ones you can save for offline use:
-    // the other providers' terms don't allow downloading areas ahead of time.
+    // US government maps (public domain): free for any use, including a paid app, and the only
+    // ones you can save for offline use. USGS aerial is the default.
     usgsSat: {label:'USGS aerial', offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map: Orthoimagery (USDA NAIP)'}},
-    usgsTopo:{label:'USGS topo',   offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map'}}
+    usgsTopo:{label:'USGS topo',   offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map'}},
+    // Esri imagery: sharper in some places. Fine for the free beta; a paid app needs an ArcGIS
+    // Location Platform key (see DATA_SOURCES.md). No offline saving allowed.
+    sat:   {label:'Esri satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}}
   },
   // Offline map saving: the most map squares one saved area may hold (about 25 KB each).
   offlineMaxTiles: 2500,
@@ -63,8 +72,15 @@ const CONFIG = {
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [
     {name:'Duplex (plain crosshair)'},
+    // Plain-crosshair hunting reticles under their own names. No hold marks: hold with inches or dial.
+    {name:'Leupold Duplex'}, {name:'Vortex V-Plex'}, {name:'Bushnell Multi-X'}, {name:'Nikon / Burris Plex'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
     {name:'MOA hash marks, 2 MOA apart', unit:'MOA', step:2},
+    {name:'MIL hash marks, 1 mil apart', unit:'MIL', step:1},
+    {name:'MIL hash marks, 0.5 mil apart', unit:'MIL', step:.5},
+    // Any BDC reticle (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC, others): type the
+    // mark values from your scope's own manual, since they change from model to model.
+    {name:'Custom BDC (enter my scope\'s marks)', unit:'MOA', step:2, sfp:true, custom:true},
     // Vortex Dead-Hold BDC (MOA), from Vortex's reticle manual (VTX M-00355 and the Crossfire II manual).
     // Second focal plane: the values are true at the scope's highest power on most models.
     {name:'Vortex Dead-Hold BDC (MOA)', unit:'MOA', step:2, sfp:true, maker:'Vortex',
@@ -106,6 +122,8 @@ const CONFIG = {
     {k:'clickValue',label:'Value per click',type:'number',step:.025,tip:'clicks',help:'1/4 MOA = 0.25 · 1/8 MOA = 0.125 · 0.1 MIL = 0.1'},
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
+    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
+    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc'},
     {k:'retMag',label:'Power the reticle marks are true at (x)',type:'number',step:1,tip:'retmag',help:'Usually your scope\'s highest power (for example 12 on a 4-12x). Leave blank if your reticle is in the first focal plane.'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
     {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},
@@ -161,10 +179,13 @@ const TIPS = {
   barrel:{t:'Barrel length',b:'A shorter barrel usually means a slower bullet than the box says. Treeline subtracts about 25 fps for every inch your barrel is shorter than the box\'s test barrel. That\'s a rule of thumb; truing or a chronograph beats it.'},
   chrono:{t:'Chronograph',b:'A chronograph measures your real bullet speed. If you enter it, Treeline uses it instead of the box number.'},
   truing:{t:'Truing',b:'Shoot at a long distance (200 to 300 yards), measure how far above or below the bullseye the group landed while aiming dead-on, and enter it. Treeline works backward to find the bullet speed that matches what really happened. This fixes every number in the app for that load.'},
+  meat:{t:'Meat care',b:'Treeline reads the hourly forecast from the time of the shot and tells you whether it\'s cold enough to hang the deer, or whether it needs a cooler today. The rules come from Mississippi State Dept. of Health and university extension guidance: bacteria grow quickly above about 40°F, so cool the carcass fast, keep it at 35–40°F, don\'t let it freeze, and avoid swings above and below 40°F.'},
+  thermals:{t:'Thermals',b:'Air moves along slopes on its own. From evening through early morning, cool air slides downhill. From mid-morning to late afternoon, warm air creeps uphill. On light-wind days that can carry your scent the opposite way from the forecast wind, especially near ridges and creek bottoms. Treeline checks the slope at each stand from USGS elevation data and shows the pull as a dashed blue cone. Around sunrise and sunset thermals switch over and scent may swirl.'},
   scent:{t:'Wind and scent',b:'Wind is named for where it comes from: a north wind blows from the north toward the south. Your scent drifts downwind, so a stand is good when animals usually approach from upwind of you.'},
   stand:{t:'Good winds',b:'Pick the wind directions that let you hunt this stand without your scent blowing toward where animals come from. Forecast then tells you which stand suits the day\'s wind.'},
   g7:{t:'G7 BC',b:'A second BC number, measured against a sleeker reference bullet. Long, boat-tail hunting and match bullets fly more like that shape, so G7 predicts drop and drift more accurately past about 300 yards. If a load has one, Treeline uses it automatically (you can turn that off in Setup).'},
   reticle:{t:'Reticle hash marks',b:'Many scopes have marks on the crosshair spaced a set amount apart, such as 2 MOA or 0.5 MIL; your scope manual says which. Pick yours and Treeline tells you which mark to put on the animal. On most scopes (second focal plane) the marks are only true at full power, so hold over at full power.'},
+  custombdc:{t:'Custom BDC reticle',b:'BDC reticles (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC and others) space their marks differently on each scope model and power. Find the subtension chart in your scope\'s manual or on the maker\'s website. It lists how far each mark sits below the center, in MOA or mils. Type those numbers in order, then set the power they\'re true at. Treeline then names the mark to hold on and shows which yardage each one matches for your load.'},
   retmag:{t:'Reticle power',b:'On most hunting scopes (second focal plane) the reticle stays the same size while the target gets bigger, so the hash marks only match their listed values at one power, usually the highest. Enter that power and Treeline reminds you to turn to it before holding over. At half that power, each mark covers twice as much.'},
   mag:{t:'Scope power',b:'The scope view uses the field of view of a typical hunting scope at that power. Your scope may show slightly more or less.'}
 };

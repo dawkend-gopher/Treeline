@@ -38,7 +38,13 @@ const usesG7 = l => S.useG7!==false && +l.bc7>0;
 // Load as the solver sees it: best velocity, G7 if available, and any BC correction from range sessions (bcScale).
 const Lp = (r,l) => { const g7=usesG7(l), bc=(g7?+l.bc7:+l.bc)*(+l.bcScale||1); return {...l, mv:effMV(r,l).v, bc, ...(g7?{model:'G7'}:{})}; };
 /* Reticle holdover: which hash mark to put on the target. */
-const reticleOf = r => CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
+const reticleOf = r => { const t=CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
+  if (!t.custom) return t;
+  // Custom BDC: build the marks from the rifle's own entries.
+  const marks=String(r.bdcMarks||'').split(/[,\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b).slice(0,12), unit=r.bdcUnit==='MIL'?'MIL':'MOA';
+  if (!marks.length) return {name:t.name, unit, step:unit==='MIL'?1:2, custom:true, empty:true};
+  const ord=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th','11th','12th'];
+  return {name:t.name, unit, step:unit==='MIL'?.5:2, sfp:true, custom:true, bdc:marks, bdcNames:marks.map((_,i)=>`${ord[i]} mark`), bdcShort:ord.slice(0,marks.length), calNote:'Check the power in your scope\'s manual.', classes:[]}; };
 function holdMarks(r,inches,yd,axis='elev'){ const t=reticleOf(r); if (!t.unit || !(yd>0)) return null;
   const units=inches/Ballistics.inPerUnit(t.unit,yd), o={units, inches, marks:units/t.step, unit:t.unit, step:t.step, t, axis, mag:+r.retMag||null};
   if (t.bdc && axis==='elev') o.bdc=true; return o; }
@@ -54,6 +60,7 @@ function bdcText(m,short){ const t=m.t, u=m.units, B=t.bdc, N=short?t.bdcShort:t
   return short?`${N[j-1]}–${N[j]}`:`Between the ${N[j-1]} and ${N[j]} (${v}), ${f<.4?'closer to the '+N[j-1]:f>.6?'closer to the '+N[j]:'about halfway'}`; }
 // Windage on a reticle with side posts: marks every step until the post.
 function windText(m){ if (!m) return ''; const n=Math.abs(m.marks), dir=m.units>0?'right':'left';
+  if (m.t.custom) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}`;
   if (m.t.windPost && Math.abs(m.units)>=m.t.windPost) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}, at or past the thick post`;
   return `wind: hold ${r1(n)} marks ${dir} (${r1(Math.abs(m.units))} ${m.unit})`; }
 function marksText(m,dirWord){ if (!m) return ''; if (m.bdc) return bdcText(m); const n=Math.abs(m.marks), ord=k=>k+((k%100>=11&&k%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[k%10]||'th'));
@@ -77,12 +84,13 @@ const Weather = (() => {
   // KEY is bumped when the forecast fields change, so old saved forecasts are refetched.
   const KEY=KEYP+'wx2'; let data=null, status='idle';
   async function load(force){
+    if (typeof Normals!=='undefined') Normals.load().then(()=>{ UIx.weekKey=null; });   // NOAA normals follow the location
     const {lat,lon}=S.location;
     try{ const c=JSON.parse(localStorage.getItem(KEY)||'null');
       if (c && c.lat===lat && c.lon===lon){ data=c; if (!force && Date.now()-c.at<HOUR){ status='live'; return; } } }catch(e){}
     status='loading';
     try{
-      const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,precipitation_probability,cloud_cover&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=7`;
+      const url=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,visibility,wind_speed_10m,wind_gusts_10m,wind_direction_10m,pressure_msl,precipitation,precipitation_probability,cloud_cover&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timeformat=unixtime&timezone=GMT&past_days=1&forecast_days=14`;
       const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),8000);
       const j=await (await fetch(url,{signal:ctl.signal})).json(); clearTimeout(tm);
       const h=j.hourly; data={lat,lon,at:Date.now(),t0:h.time[0]*1000, rows:h.time.map((t,i)=>({t:t*1000,temp:h.temperature_2m[i],wind:h.wind_speed_10m[i],gust:h.wind_gusts_10m[i],dir:h.wind_direction_10m[i],p:h.pressure_msl[i],rain:h.precipitation[i],prob:h.precipitation_probability[i],cloud:h.cloud_cover[i],feels:h.apparent_temperature?h.apparent_temperature[i]:null,rh:h.relative_humidity_2m?h.relative_humidity_2m[i]:null,dew:h.dew_point_2m?h.dew_point_2m[i]:null,code:h.weather_code?h.weather_code[i]:null,vis:h.visibility?h.visibility[i]:null}))};

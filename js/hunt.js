@@ -172,10 +172,11 @@ const SeasonGuide = {
       <div class="seg seg3" style="margin:8px 0 10px">${chip('doe','Does')}${chip('any','Any deer')}${chip('buck','Mature buck')}</div>
       ${ph?`<div class="callout small"><b>${esc(ph.name)}</b> · ${ph.n<0?`${Math.round(-ph.n)} days before`:`${Math.round(ph.n)} days after`} your breeding date (${esc(Rut.label())})</div>
         <ul class="small" style="padding-left:20px;margin:8px 0">${(tg==='any'?[...this.TIPS.doe[ph.id].slice(0,1),...this.TIPS.buck[ph.id].slice(0,2)]:tips[ph.id]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`
-        :`<div class="callout small"><b>Set your area's breeding date</b> so Treeline can follow your local rut. Mississippi dates differ by more than a month from one region to another. <a href="#setup">Set it in Setup</a></div>`}
+        :`<div class="callout small"><b>Set your area's breeding date</b> so Treeline can follow your local rut. Mississippi dates differ by more than a month from one region to another.<button class="brass" data-setrut style="width:100%;margin-top:10px">Set my breeding date</button></div>`}
       <details style="margin-top:6px"><summary class="small"><b>How to plan the whole season</b></summary>
         <ul class="small" style="padding-left:20px;margin:8px 0">${this.GOAL[tg].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
       ${this.rutStrip()}
+      ${Rut.set()?`<button class="ghost tiny" data-setrut style="margin-top:8px;min-height:34px;padding:0 12px">Change breeding date or settings</button>`:''}
       ${sp.calibrated?'<div class="tiny muted" style="margin-top:8px">Weights are tuned to your journal. See Journal for details.</div>':''}</div>`; },
   // A small calendar strip: phases across about 4 months, with today and the Rutting Moon marked.
   rutStrip(){ if (!Rut.set()) return '';

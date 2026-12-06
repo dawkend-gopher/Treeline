@@ -242,3 +242,8 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .seg.seg3 button{padding:0 6px;min-width:0}
 .solpanel summary{cursor:pointer}
 .solpanel h4{font-family:inherit;font-weight:700}
+.wtstep{display:flex;align-items:center;gap:8px;margin:18px 0 8px}
+.wtn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--green2);color:#fff;font-size:13px;font-weight:700;flex:none}
+.wtsave{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--panel);padding-bottom:6px;padding-top:12px;margin-top:14px;border-top:1px solid var(--line)}
+.btnlink{text-decoration:none;display:block}
+.card.flash{box-shadow:0 0 0 3px var(--brassbg);transition:box-shadow .4s}

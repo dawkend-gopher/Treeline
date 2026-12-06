@@ -1,20 +1,36 @@
 /* ===== Setup ===== */
 Screens.setup = { label:'Setup',
+  // Whitetail settings are edited as a draft. Nothing changes until Save, which returns to the Forecast.
+  wtDraft(){ if (!UIx.wt){ const [m,d]=Rut.set()?S.rutDate.split('-').map(Number):[0,0];
+      UIx.wt={tg:CONFIG.targets[S.deerTarget]?S.deerTarget:'any', m, d, moon:Math.round(+S.moonW||0), calib:S.calib!==false}; }
+    return UIx.wt; },
+  wtDirty(){ const w=this.wtDraft(), [m,d]=Rut.set()?S.rutDate.split('-').map(Number):[0,0];
+    return w.tg!==S.deerTarget || w.m!==m || w.d!==d || w.moon!==Math.round(+S.moonW||0) || w.calib!==(S.calib!==false); },
+  wtPeak(w){ if (!w.m||!w.d) return ''; const dt=new Date(2001,w.m-1,Math.min(w.d,new Date(2001,w.m,0).getDate()));
+    return `Peak rut activity (bucks chasing and cruising in daylight) starts about <b>${new Date(dt.getTime()-14*DAY).toLocaleDateString([], {month:'long',day:'numeric'})}</b>.`; },
   whitetail(){
-    const [m,d]=Rut.set()?S.rutDate.split('-').map(Number):[0,0], MO=['','January','February','March','April','May','June','July','August','September','October','November','December'];
-    const C=Calib.compute();
+    const w=this.wtDraft(), MO=['','January','February','March','April','May','June','July','August','September','October','November','December'], C=Calib.compute();
+    const step=(n,t,tip)=>`<div class="wtstep"><span class="wtn">${n}</span><b>${t}</b> ${tip?q(tip):''}</div>`;
     return `<div class="card" id="wtcard"><h3>${ic('target')} Whitetail score</h3>
-      <label>What you're after ${q('target')}</label>
-      <div class="choice">${Object.entries(CONFIG.targets).map(([k,v])=>`<button class="${S.deerTarget===k?'on':''}" data-tg="${k}">${esc(v.label)}</button>`).join('')}</div>
-      <label for="rd_m">Your area's breeding date ${q('rutdate')}</label>
-      <div class="row" style="gap:8px"><select id="rd_m" style="flex:2"><option value="0">Month…</option>${[9,10,11,12,1,2].map(i=>`<option value="${i}" ${m===i?'selected':''}>${MO[i]}</option>`).join('')}</select>
-        <select id="rd_d" style="flex:1"><option value="0">Day…</option>${[...Array(31)].map((_,i)=>`<option ${d===i+1?'selected':''}>${i+1}</option>`).join('')}</select></div>
-      <div class="help">Find your spot on the <a href="https://www.mdwfp.com/wildlife-hunting/wildlife-species-program/deer-program/deer-breeding-date-map" target="_blank" rel="noopener">MDWFP breeding date map</a> (Mississippi) or your state wildlife agency's rut or breeding map. ${Rut.set()?`Peak rut activity starts about <b>${new Date(new Date(2001,m-1,d).getTime()-14*DAY).toLocaleDateString([], {month:'long',day:'numeric'})}</b>.`:'Until you set it, the rut counts as neutral.'}</div>
-      <label for="s_moon">Moon weight: <b id="moonv">${Math.round(+S.moonW||0)}%</b> ${q('moonw')}</label>
-      <input id="s_moon" type="range" min="0" max="15" step="1" value="${Math.round(+S.moonW||0)}">
-      <div class="help">Studies haven't found a consistent moon effect, so it starts small. Set 0 to ignore it, or raise it if you trust the moon.</div>
-      <label style="justify-content:space-between;margin-top:10px">Tune the score to my journal<input type="checkbox" data-calib ${S.calib!==false?'checked':''} style="width:26px;min-height:26px;flex:none"></label>
-      <div class="help">${C.mult?`On: using ${C.n} logged sits.`:`Starts after ${Calib.MIN} sits logged with this version (${C.n} so far).`}</div></div>`; },
+      <p class="small muted" style="margin:4px 0 0">Make your choices, then tap <b>Save</b> at the bottom.</p>
+      ${step(1,"What are you after?",'target')}
+      <div class="seg seg3">${Object.entries(CONFIG.targets).map(([k,v])=>`<button class="${w.tg===k?'on':''}" data-wtg="${k}">${esc(v.label.replace(' (meat)',''))}</button>`).join('')}</div>
+      <div class="help">${w.tg==='doe'?'Does follow food: early and late season score higher.':w.tg==='buck'?'Bucks follow the rut and avoid pressure: the rut and stand rest count most.':'A balance of the two.'}</div>
+      ${step(2,"Your area's breeding date",'rutdate')}
+      <a class="btnlink" href="https://www.mdwfp.com/wildlife-hunting/wildlife-species-program/deer-program/deer-breeding-date-map" target="_blank" rel="noopener"><button class="ghost" style="width:100%">${ic('map',18)} Open the MDWFP breeding date map</button></a>
+      <div class="help">Find your county on the map and read its date. Outside Mississippi, use your state wildlife agency's rut or breeding map.</div>
+      <div class="row" style="gap:8px;margin-top:8px"><select id="rd_m" aria-label="Month" style="flex:2"><option value="0">Month…</option>${[9,10,11,12,1,2].map(i=>`<option value="${i}" ${w.m===i?'selected':''}>${MO[i]}</option>`).join('')}</select>
+        <select id="rd_d" aria-label="Day" style="flex:1"><option value="0">Day…</option>${[...Array(31)].map((_,i)=>`<option value="${i+1}" ${w.d===i+1?'selected':''}>${i+1}</option>`).join('')}</select></div>
+      <div class="help" id="rdpeak">${this.wtPeak(w)||(w.m||w.d?'Pick both a month and a day.':'Until you set it, the rut counts as neutral in the score.')}</div>
+      ${step(3,'How much should the moon count?','moonw')}
+      <div class="row" style="gap:10px"><input id="s_moon" type="range" min="0" max="15" step="1" value="${w.moon}" style="flex:1"><b id="moonv" style="min-width:3em;text-align:right">${w.moon}%</b></div>
+      <div class="help">Studies haven't found a consistent moon effect, so it starts at 5%. Set 0 to ignore it, or up to 15% if you trust the moon.</div>
+      ${step(4,'Learn from my journal','')}
+      <label style="justify-content:space-between;margin:0">Tune the score to what I see<input type="checkbox" data-calib ${w.calib?'checked':''} style="width:26px;min-height:26px;flex:none"></label>
+      <div class="help">${C.mult?`Using ${C.n} logged sits.`:`Starts after ${Calib.MIN} sits logged with this version (${C.n} so far).`}</div>
+      <div class="wtsave"><div class="tiny" id="wtdirty" style="color:var(--ox);min-height:1.2em">${this.wtDirty()?'You have unsaved changes.':''}</div>
+        <button class="brass" data-wtsave style="width:100%">${ic('check',18)} Save and see my forecast</button>
+        ${this.wtDirty()?'<button class="ghost" data-wtundo style="width:100%;margin-top:8px">Undo changes</button>':''}</div></div>`; },
   render(){
     const L=S.location;
     return `<div class="wrap"><h1>Setup</h1>
@@ -70,11 +86,19 @@ Screens.setup = { label:'Setup',
     $('[data-gps]').onclick=()=>{ if (!navigator.geolocation){ toast('Location isn\'t available here'); return; }
       navigator.geolocation.getCurrentPosition(p=>{ S.location.lat=+p.coords.latitude.toFixed(4); S.location.lon=+p.coords.longitude.toFixed(4); Store.save(); Weather.load(true); go(); },
         ()=>toast('Location is blocked here. Paste coordinates instead.'),{timeout:10000}); };
-    $$('#wtcard [data-tg]').forEach(b=>b.onclick=()=>{ S.deerTarget=b.dataset.tg; Store.save(); go(); });
-    const rd=()=>{ const m=+$('#rd_m').value, d=+$('#rd_d').value; if (m&&d){ const max=new Date(2001,m,0).getDate(); S.rutDate=`${String(m).padStart(2,'0')}-${String(Math.min(d,max)).padStart(2,'0')}`; Store.save(); toast('Breeding date saved'); go(); } };
-    if ($('#rd_m')){ $('#rd_m').onchange=rd; $('#rd_d').onchange=rd;
-      $('#s_moon').oninput=e=>{ $('#moonv').textContent=e.target.value+'%'; }; $('#s_moon').onchange=e=>{ S.moonW=+e.target.value; Store.save(); };
-      $('[data-calib]').onchange=e=>{ S.calib=e.target.checked; Store.save(); go(); }; }
+    if ($('#wtcard')){ const W=this.wtDraft(), dirty=()=>{ $('#wtdirty').textContent=this.wtDirty()?'You have unsaved changes.':''; };
+      $$('[data-wtg]').forEach(b=>b.onclick=()=>{ W.tg=b.dataset.wtg; go(); });
+      const rd=()=>{ W.m=+$('#rd_m').value; W.d=+$('#rd_d').value; $('#rdpeak').innerHTML=this.wtPeak(W)||'Pick both a month and a day.'; dirty(); };
+      $('#rd_m').onchange=rd; $('#rd_d').onchange=rd;
+      $('#s_moon').oninput=e=>{ W.moon=+e.target.value; $('#moonv').textContent=W.moon+'%'; dirty(); };
+      $('[data-calib]').onchange=e=>{ W.calib=e.target.checked; dirty(); };
+      const undo=$('[data-wtundo]'); if (undo) undo.onclick=()=>{ UIx.wt=null; go(); };
+      $('[data-wtsave]').onclick=()=>{
+        if ((W.m&&!W.d)||(!W.m&&W.d)){ toast('Pick both a month and a day for your breeding date'); $('#rd_m').focus(); return; }
+        S.deerTarget=W.tg; S.moonW=W.moon; S.calib=W.calib;
+        if (W.m&&W.d) S.rutDate=`${String(W.m).padStart(2,'0')}-${String(Math.min(W.d,new Date(2001,W.m,0).getDate())).padStart(2,'0')}`;
+        Store.save(); UIx.wt=null; UIx.weekKey=null; UIx.scrollTo='#seasoncard'; toast('Saved'); location.hash='forecast'; }; }
+    if (UIx.focusWt){ UIx.focusWt=false; const c=$('#wtcard'); if (c) setTimeout(()=>c.scrollIntoView({block:'start'}),50); }
     $$('[data-sp]').forEach(b=>b.onclick=()=>{ S.species=b.dataset.sp; Store.save(); go(); });
     $('[data-legal]').onchange=e=>{ S.legalMin=+e.target.value||0; Store.save(); };
     $('[data-alt]').onchange=e=>{ S.env.altFt=+e.target.value||0; Store.save(); };

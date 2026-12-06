@@ -153,6 +153,8 @@ Screens.forecast = { label:'Forecast',
     $$('[data-hr]').forEach(b=>b.onclick=()=>{ UIx.hour=+b.dataset.hr; go(); });
     if (!UIx.alertsTried || Date.now()-UIx.alertsTried>15*6e4){ UIx.alertsTried=Date.now(); WX.loadAlerts().then(()=>{ if (WX.alerts.length && location.hash.replace('#','') in {'':1,forecast:1} && !$('.alert') && !$('.sheet')) go(); }); }
     $$('[data-tg]').forEach(b=>b.onclick=()=>{ S.deerTarget=b.dataset.tg; Store.save(); UIx.weekKey=null; go(); });
+    $$('[data-setrut]').forEach(b=>b.onclick=()=>{ UIx.focusWt=true; UIx.wt=null; location.hash='setup'; });
+    if (UIx.scrollTo){ const el=$(UIx.scrollTo); UIx.scrollTo=null; if (el) setTimeout(()=>{ el.scrollIntoView({block:'start'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1600); },60); }
     const rt=$('[data-retry]'); if (rt) rt.onclick=async()=>{ rt.textContent='Trying…'; await Weather.load(true); go(); };
     const hc=$('.hcell.on'); if (hc){ const p=hc.parentElement; p.scrollLeft=hc.offsetLeft-p.clientWidth/2+hc.clientWidth/2; }
     const s=$('#strip'), F=UIx.F; if (!s) return;

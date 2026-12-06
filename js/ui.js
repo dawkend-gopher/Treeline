@@ -10,7 +10,7 @@ function sheet(title, fields, obj, onSave, extra='', top=''){
   const box=document.createElement('div'); box.className='sheet';
   const draw=()=>{ box.innerHTML=`<div role="dialog" aria-label="${esc(title)}"><div class="hd"><h2>${esc(title)}</h2><button class="ghost" data-x>Close</button></div>${typeof top==='function'?top():top}
     ${fields.filter(f=>!f.when||f.when(obj)).map(f=>`<label for="f_${f.k}">${esc(f.label)}${f.tip?q(f.tip):''}</label>${
-      f.type==='select' ? `<select id="f_${f.k}">${f.opts.map(o=>`<option ${obj[f.k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`
+      f.type==='select' ? `<select id="f_${f.k}">${f.opts.filter(o=>o!=='My scope (picked from the list)'||obj.scopeRet||obj[f.k]===o).map(o=>`<option ${obj[f.k]===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`
       : f.type==='textarea' ? `<textarea id="f_${f.k}">${esc(obj[f.k])}</textarea>`
       : `<input id="f_${f.k}" type="${f.type}" ${f.step?`step="${f.step}" inputmode="decimal"`:''} value="${esc(obj[f.k])}">`}${f.help?`<div class="help">${esc(f.help)}</div>`:''}`).join('')}
     ${extra}<div class="row" style="margin-top:18px"><button class="pri" data-save>Save</button><button data-x>Cancel</button></div></div>`; };

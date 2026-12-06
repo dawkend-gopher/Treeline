@@ -264,7 +264,7 @@ const Feedback = {
     `Phone/browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, ${matchMedia('(display-mode: standalone)').matches?'installed app':'in browser'}`,
     `Weather: ${Weather.status}, saving: ${Store.mode}`, `Counts: ${S.rifles.length} rifle(s), ${S.stands.length} stand(s), ${S.log.length} sit(s), ${(S.offlineAreas||[]).length} saved map area(s)`].join('\n'); },
   async send(kind, text){
-    const subject=`Treeline ${kind==='bug'?'problem':'idea'} (${RELEASE.version})`;
+    const subject=`Treeline ${kind==='bug'?'problem':kind==='test'?'field test':'idea'} (${RELEASE.version})`;
     const body=`${(text||'').trim()||(kind==='bug'?'What happened:\n\nWhat I expected:\n':'My idea:\n')}\n\n---\n${this.details()}`;
     if (CONFIG.feedbackEmail){ location.href=`mailto:${encodeURIComponent(CONFIG.feedbackEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; return; }
     try{ if (navigator.share){ await navigator.share({title:subject, text:`${subject}\n\n${body}`}); return; } }catch(e){ if (e && e.name==='AbortError') return; }

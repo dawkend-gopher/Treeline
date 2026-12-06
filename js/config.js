@@ -25,6 +25,7 @@
 const RELEASE = {
   version: '1.15',
   notes: [
+    'Testers: there\'s a new Field test checklist in Setup. Try each item on your phone, mark how it went, and tap Send my results. Thank you!',
     'New scope list: Locker → Edit rifle → Pick my scope. Choose your Vortex, Leupold or Bushnell scope and Treeline fills in the reticle, click value and the power its marks are true at, then names the exact mark to hold on.',
     'Subsonic ammo: more subsonic loads, including .308 Win from Federal and Barnes, plus .300 Blackout, .30-30 and .45-70, with a Subsonic only filter in the ammo list.',
     'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
@@ -68,7 +69,7 @@ const CONFIG = {
   offlineMaxTiles: 2500,
   // Where tester feedback goes. Put your email between the quotes, e.g. 'you@example.com'.
   // Left empty, the Feedback button opens the phone's share menu so testers can text it to you.
-  feedbackEmail: '',
+  feedbackEmail: 'christophershutemaths@gmail.com',
   scentConeMeters: 250,
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [
@@ -79,8 +80,6 @@ const CONFIG = {
     {name:'Leupold Duplex'}, {name:'Vortex V-Plex'}, {name:'Bushnell Multi-X'}, {name:'Nikon / Burris Plex'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
     {name:'MOA hash marks, 2 MOA apart', unit:'MOA', step:2},
-    {name:'MIL hash marks, 1 mil apart', unit:'MIL', step:1},
-    {name:'MIL hash marks, 0.5 mil apart', unit:'MIL', step:.5},
     // Any BDC reticle (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC, others): type the
     // mark values from your scope's own manual, since they change from model to model.
     {name:'Custom BDC (enter my scope\'s marks)', unit:'MOA', step:2, sfp:true, custom:true},

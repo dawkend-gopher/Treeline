@@ -295,3 +295,8 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .leaflet-container{zoom:calc(1 / var(--tz,1))}
 .badge.lowc{background:var(--soft);color:var(--mute);display:inline-block;font-weight:600}
 .badge.subb{background:#2f4f6e;color:#fff;display:inline-block;font-size:11px;padding:2px 6px;vertical-align:1px}
+/* Field test checklist */
+.ftitem{border-top:1px solid var(--line);padding:10px 0}
+.ftitem summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
+.ftdot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--mute)}
+.ft-ok{background:var(--green2);border-color:var(--green2)}.ft-bad{background:var(--ox);border-color:var(--ox)}.ft-skip{background:var(--mute)}

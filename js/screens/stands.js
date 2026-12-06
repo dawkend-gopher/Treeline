@@ -18,7 +18,7 @@ Screens.stands = { label:'Stands',
       <div class="mapbox"><div id="map"></div><svg class="cross" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 3v9M15 18v9M3 15h9M18 15h9" stroke="#d8b46a" stroke-width="2.5" stroke-linecap="round"/><path d="M15 3v9M15 18v9M3 15h9M18 15h9" stroke="#000" stroke-opacity=".35" stroke-width="5" stroke-linecap="round" style="mix-blend-mode:multiply"/></svg></div>
       <div class="windbar"><label for="windh" class="small"><b>${ic('wind',16)} Scent at</b> <span id="windlab">${esc(this.windLabel())}</span></label>
         <input type="range" id="windh" min="0" max="48" step="1" value="${+UIx.windH||0}" aria-label="Hours from now for the wind and scent cones"></div>
-      <div class="toolbar"><button data-locate>${ic('pin',18)} Locate me</button><button class="${UIx.measure?'on':''}" data-measure>${ic('arc',18)} ${UIx.measure?'Measuring':'Measure'}</button><button class="brass" data-addcenter>${ic('plus',18)} Add stand at crosshair</button></div>
+      <div class="toolbar"><button data-locate>${ic('pin',18)} Locate me</button><button class="${UIx.measure?'on':''}" data-measure>${ic('arc',18)} ${UIx.measure?'Measuring':'Measure'}</button><button class="brass" data-addcenter>${ic('plus',18)} Add at crosshair</button></div>
       <div class="toolbar">${CONFIG.maps[S.mapStyle]&&CONFIG.maps[S.mapStyle].offline?`<button data-offsave>${ic('down',18)} Save this area offline</button>`:`<span class="tiny muted" style="align-self:center">To use the map with no signal, switch to a USGS map and save your area.</span>`}
         ${(S.offlineAreas||[]).length?`<button class="ghost" data-offlist>Saved areas (${S.offlineAreas.length})</button>`:''}</div>
       ${(S.offlineAreas||[]).length&&CONFIG.maps[S.mapStyle]&&CONFIG.maps[S.mapStyle].offline?`<div class="offbar"><span id="offbadge" class="small"></span>
@@ -81,11 +81,14 @@ Screens.stands = { label:'Stands',
       h+=`<div class="card"><div class="hd"><div><h2>${esc(st.name)}</h2><div class="small muted">${st.height?st.height+' ft up · ':''}good winds ${(st.goodWinds||[]).join(', ')||'not set'}</div></div>${w.dir!=null?`<span class="badge" style="${good?'':'background:var(--ox);color:#fff'}">${good?(later?'Good wind then':'Good wind now'):(later?'Wrong wind then':'Wrong wind now')}</span>`:''}</div>
         ${w.dir!=null?`<p class="small" style="margin:8px 0 0">${later?'Forecast for '+esc(this.windLabel().split(':')[0])+': w':'W'}ind ${Math.round(w.wind)} mph from ${compass(w.dir)}. The red cone shows where your scent will drift${w.wind<4?'. Light wind swirls, so it could go anywhere in the wide cone':''}.</p>`:''}
         ${(()=>{ const n=Thermals.note(this.windTime(),st); return n?`<p class="small" style="margin:6px 0 0"><span style="color:#3a7bbf">◆</span> ${esc(n)}${Thermals.dir(st,this.windTime())!=null&&Thermals.strength(st,w.wind)>0?' The dashed blue cone shows that pull.':''}</p>`:st.lat&&!st.terrain?'<p class="tiny muted" style="margin:6px 0 0">Thermals: slope not checked yet (needs a signal once).</p>':''; })()}
+        ${(()=>{ const nf=Foods.nearStand(st,Date.now()); return nf.length?`<p class="small" style="margin:6px 0 0">${ic('tree',14)} Producing nearby: ${nf.map(x=>`<b>${esc(x.f.name)}</b> (${esc(Foods.statusAt(x.f,Date.now()))}, ${Math.round(x.yd)} yd)`).join(', ')}</p>`:''; })()}
+        ${Cams.card(st)}
         <div class="row" style="margin-top:10px"><button data-fcst="${st.id}">${ic('sun',18)} Forecast here</button><button data-edits="${st.id}">${ic('edit',18)} Edit</button></div></div>`; }
     if (!h && !S.stands.length) h=`<div class="card small">Press and hold on the map, or line up the crosshair and tap <b>Add stand at crosshair</b>.</div>`;
     el.innerHTML=h; this.bindPanel(); },
   bindPanel(){
     $$('#mappanel [data-fcst]').forEach(b=>b.onclick=()=>this.forecastHere(b.dataset.fcst));
+    Cams.bind($('#mappanel'));
     $$('#mappanel [data-edits]').forEach(b=>b.onclick=()=>this.edit(S.stands.find(x=>x.id===b.dataset.edits),false));
     const sy=$('[data-sendyd]'); if (sy) sy.onclick=()=>{ Screens.stand.st.yd=Math.max(10,Math.min(600,Math.round(+sy.dataset.sendyd/5)*5)); location.hash='stand'; };
     const mc=$('[data-mclear]'); if (mc) mc.onclick=()=>{ UIx.mA=null; UIx.mB=null; MapKit.draw(); this.panel(); };
@@ -101,10 +104,17 @@ Screens.stands = { label:'Stands',
           <div class="small" style="text-align:center">${w.dir!=null?`Your scent is drifting toward the <b>${DIRS[Math.round(((w.dir+180)%360)/45)%8]}</b>.`:''} Good winds: <b>${(st.goodWinds||[]).join(', ')||'none picked'}</b></div>
           ${st.height?`<div class="small muted" style="text-align:center;margin-top:4px">Shot angle from ${st.height} ft: ${[15,25,40].map(y=>`${Math.round(Math.atan(st.height/(y*3))/DEG)}° at ${y} yd`).join(' · ')}</div>`:''}
           ${st.notes?`<p class="small muted">${esc(st.notes)}</p>`:''}
+          ${Cams.card(st)}
           <div class="row" style="margin-top:12px">${st.lat&&st.lon&&!ON_CLAUDE?`<button data-onmap="${st.id}">${ic('map',18)} On map</button>`:''}${st.lat&&st.lon?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.lat+','+st.lon)}" target="_blank" rel="noopener" style="text-decoration:none"><button>${ic('map',18)} Map</button></a><button data-fcst="${st.id}">${ic('sun',18)} Forecast here</button>`:''}<button data-edits="${st.id}" aria-label="Edit stand">${ic('edit',18)}</button></div></div>`; }).join('')
       :`<div class="card"><h2>Add your first stand</h2><p class="small muted">Save each stand with the winds it hunts well in. Forecast will then tell you which one fits the day's wind.</p><button class="pri" data-addstand>${ic('plus',18)} Add stand</button></div>`}</div>
-      <button class="brass" style="margin-top:4px" data-addstand>${ic('plus',18)} Add stand</button>`;
+      <button class="brass" style="margin-top:4px" data-addstand>${ic('plus',18)} Add stand</button>
+      <div style="margin-top:14px">${Foods.listHTML()}</div>`;
   },
+  // New pin from the map: a stand or a food source?
+  addAt(lat,lon){ const box=openSheet(`<div class="hd"><h2>What's here?</h2><button class="ghost" data-x>Close</button></div>
+      <div class="choice" style="grid-template-columns:1fr 1fr"><button data-what="stand" style="min-height:70px">${ic('tree',20)} Stand</button><button data-what="food" style="min-height:70px">${ic('target',20)} Food source</button></div>`);
+    box.addEventListener('click',e=>{ const w=e.target.closest('[data-what]'); if (!w) return; box.remove();
+      if (w.dataset.what==='stand') this.edit({id:uid(),name:'',lat,lon,height:'',goodWinds:[],notes:''},true); else Foods.edit({id:uid(),name:'',lat,lon,type:'',notes:'',updates:[]},true); }); },
   edit(st,isNew){
     const box=openSheet(`<div class="hd"><h2>${isNew?'New stand':'Edit stand'}</h2><button class="ghost" data-x>Close</button></div>
       <label for="st_n">Name</label><input id="st_n" value="${esc(st.name)}" placeholder="Creek stand">
@@ -122,13 +132,15 @@ Screens.stands = { label:'Stands',
       const d=e.target.closest('[data-sd]'); if (d){ if (!d.dataset.sure){ d.dataset.sure=1; d.textContent='Tap again to delete'; return; } S.stands=S.stands.filter(x=>x.id!==st.id); Store.save(); box.remove(); go(); } });
   },
   bind(){
+    $$('[data-fedit]').forEach(b=>b.onclick=()=>Foods.edit(S.foods.find(x=>x.id===b.dataset.fedit),false));
+    Cams.bind(document);
     $$('[data-addstand]').forEach(b=>b.onclick=()=>this.edit({id:uid(),name:'',lat:'',lon:'',height:'',goodWinds:[],notes:''},true));
     $$('[data-edits]').forEach(b=>b.onclick=()=>this.edit(S.stands.find(x=>x.id===b.dataset.edits),false));
     $$('[data-fcst]').forEach(b=>b.onclick=()=>this.forecastHere(b.dataset.fcst));
     $$('[data-sv]').forEach(b=>b.onclick=()=>{ UIx.standView=b.dataset.sv; go(); });
     $$('[data-onmap]').forEach(b=>b.onclick=()=>{ const st=S.stands.find(x=>x.id===b.dataset.onmap); UIx.selStand=st.id; UIx.mapView={lat:st.lat,lon:st.lon,z:17}; UIx.standView='map'; go(); });
     $$('[data-ms]').forEach(b=>b.onclick=()=>{ S.mapStyle=b.dataset.ms; Store.save(); go(); });
-    const ac=$('[data-addcenter]'); if (ac) ac.onclick=()=>{ if (!MapKit.map){ toast('The map is still loading'); return; } const c=MapKit.map.getCenter(); this.edit({id:uid(),name:'',lat:+c.lat.toFixed(5),lon:+c.lng.toFixed(5),height:'',goodWinds:[],notes:''},true); };
+    const ac=$('[data-addcenter]'); if (ac) ac.onclick=()=>{ if (!MapKit.map){ toast('The map is still loading'); return; } const c=MapKit.map.getCenter(); this.addAt(+c.lat.toFixed(5),+c.lng.toFixed(5)); };
     const ms=$('[data-measure]'); if (ms) ms.onclick=()=>{ UIx.measure=!UIx.measure; UIx.mA=null; UIx.mB=null; const sel=S.stands.find(x=>x.id===UIx.selStand&&x.lat); if (UIx.measure&&sel) UIx.mA=[sel.lat,sel.lon];
       ms.classList.toggle('on',UIx.measure); ms.lastChild.textContent=UIx.measure?' Measuring':' Measure'; MapKit.draw(); this.panel(); };
     const lo=$('[data-locate]'); if (lo) lo.onclick=()=>{ if (!navigator.geolocation){ toast('Location isn\'t available on this device'); return; } lo.lastChild.textContent=' Finding you…';

@@ -186,6 +186,7 @@ const SeasonGuide = {
       <details style="margin-top:6px"><summary class="small"><b>How to plan the whole season</b></summary>
         <ul class="small" style="padding-left:20px;margin:8px 0">${this.GOAL[tg].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
       ${this.rutStrip()}
+      ${(()=>{ const act=(S.foods||[]).filter(f=>Foods.active(f,Date.now())); return act.length?`<p class="small" style="margin:8px 0 0">${ic('tree',14)} Producing now: ${act.map(f=>`<b>${esc(f.name)}</b> (${esc(Foods.statusAt(f,Date.now()).toLowerCase())})`).join(', ')}</p>`:(tg!=='buck'&&(S.foods||[]).length===0?'<p class="tiny muted" style="margin:8px 0 0">Tip: mark food sources on the Stands map and update them as they start producing.</p>':''); })()}
       ${Rut.set()?`<button class="ghost tiny" data-setrut style="margin-top:8px;min-height:34px;padding:0 12px">Change breeding date or settings</button>`:''}
       ${sp.calibrated?'<div class="tiny muted" style="margin-top:8px">Weights are tuned to your journal. See Journal for details.</div>':''}</div>`; },
   // Rut calendar: about 4½ months of phases around your breeding date, built in HTML so the

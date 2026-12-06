@@ -9,7 +9,8 @@ Screens.journal = { label:'Journal',
     const sol=hs.parts.find(p=>p.k==='solunar'), lt=hs.parts.find(p=>p.k==='light');
     return {score:hs.score, wind:wx.wind, dir:wx.dir!=null?compass(wx.dir):null, temp:wx.temp, pTrend:wx.pTrend, wxSrc:wx.src,
       inSol:sol?sol.v>=.75:false, edge:lt?lt.v>=.7:false, moon:day.moon.name,
-      fx:sp.whitetail?Object.fromEntries(hs.parts.map(p=>[p.k,Math.round(p.v*100)/100])):undefined, rutN:Rut.days(t)!=null?Math.round(Rut.days(t)):undefined};
+      fx:sp.whitetail?Object.fromEntries(hs.parts.map(p=>[p.k,Math.round(p.v*100)/100])):undefined, rutN:Rut.days(t)!=null?Math.round(Rut.days(t)):undefined,
+      food:(()=>{ const st=S.stands.find(x=>x.id===standId), nf=Foods.nearStand(st,t); return nf.length?`${nf[0].f.type||nf[0].f.name} (${Foods.statusAt(nf[0].f,t).toLowerCase()})`:undefined; })()};
   },
   calibCard(){ if (S.species!=='deer') return ''; const C=Calib.compute();
     if (!C.mult) return `<div class="tiny muted" style="margin-top:12px">After ${Calib.MIN} sits logged with this version (${C.n} so far), Treeline will start tuning the score to what you actually see.</div>`;
@@ -31,6 +32,7 @@ Screens.journal = { label:'Journal',
       ['Solunar', e=>e.inSol?'in a period':'between periods'],
       ['Rut timing', e=>e.rutN==null?null:e.rutN<-35?'early season':e.rutN<-21?'pre-rut':e.rutN<0?'peak rut activity':e.rutN<10?'lockdown':e.rutN<35?'post-rut':'late season'],
       ['Day of week', e=>e.t?['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(e.t).getDay()]:null],
+      ['Food near the stand', e=>(S.foods||[]).length?(e.food||'nothing producing'):null],
       ['Time of day', e=>e.edge?'dawn or dusk':'midday'],
       ['Moon', e=>e.moon]];
     const group=fn=>{ const m={}; for (const e of L){ const k=fn(e); if (k==null||k==='') continue; (m[k]=m[k]||[]).push(e); }

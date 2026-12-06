@@ -95,7 +95,7 @@ const MapKit = {
     const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.usgsSat; (t.offline&&'caches' in window&&(S.offlineAreas||[]).length ? OfflineMaps.layer(t,!!UIx.offCheck) : L.tileLayer(t.url,t.opt)).addTo(m);
     this.group=L.layerGroup().addTo(m);
     m.on('moveend',()=>{ const c=m.getCenter(); UIx.mapView={lat:c.lat,lon:c.lng,z:m.getZoom()}; Screens.stands.offBadge(); });
-    m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.edit({id:uid(),name:'',lat:+e.latlng.lat.toFixed(5),lon:+e.latlng.lng.toFixed(5),height:'',goodWinds:[],notes:''},true); });
+    m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.addAt(+e.latlng.lat.toFixed(5),+e.latlng.lng.toFixed(5)); });
     m.on('click',e=>{ if (!UIx.measure) return; const p=[e.latlng.lat,e.latlng.lng]; if (!UIx.mA||UIx.mB){ UIx.mA=p; UIx.mB=null; } else UIx.mB=p; this.draw(); Screens.stands.panel(); });
     this.draw(); Screens.stands.offBadge();
   },
@@ -107,6 +107,9 @@ const MapKit = {
     if (!UIx.measure) for (const a of (S.offlineAreas||[])){ if (a.style!==S.mapStyle) continue;
       L.rectangle([[a.b[0],a.b[1]],[a.b[2],a.b[3]]],{color:'#d8b46a',weight:3,dashArray:'8 6',fill:!!UIx.offCheck,fillOpacity:0,interactive:false}).addTo(g);
       L.marker([a.b[2],a.b[1]],{interactive:false,icon:L.divIcon({className:'offlab',html:`<span>${ic('down',14)} ${esc(a.name)}</span>`,iconSize:null,iconAnchor:[0,-4]})}).addTo(g); }
+    if (!UIx.measure) for (const f of (S.foods||[])){ if (!f.lat) continue; const s=Foods.statusAt(f,Screens.stands.windTime())||'';
+      const fm=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="food f-${s.replace(' ','').toLowerCase()||'none'}"></div><div class="pinlab">${esc(f.name)}${s?` · ${esc(s)}`:''}</div>`,iconSize:[18,18],iconAnchor:[9,9]})}).addTo(g);
+      fm.on('click',ev=>{ L.DomEvent.stopPropagation(ev); Foods.edit(f,false); }); }
     for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand;
       const mk=L.marker([st.lat,st.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="pin ${isSel?'sel':''} ${this.windFit(st)}"></div><div class="pinlab">${esc(st.name)}</div>`,iconSize:[22,22],iconAnchor:[11,11]})}).addTo(g);
       mk.on('click',ev=>{ L.DomEvent.stopPropagation(ev); if (UIx.measure){ UIx.mA=[st.lat,st.lon]; UIx.mB=null; } else UIx.selStand=isSel?null:st.id; this.draw(); Screens.stands.panel(); }); }

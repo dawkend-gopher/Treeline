@@ -38,7 +38,13 @@ const usesG7 = l => S.useG7!==false && +l.bc7>0;
 // Load as the solver sees it: best velocity, G7 if available, and any BC correction from range sessions (bcScale).
 const Lp = (r,l) => { const g7=usesG7(l), bc=(g7?+l.bc7:+l.bc)*(+l.bcScale||1); return {...l, mv:effMV(r,l).v, bc, ...(g7?{model:'G7'}:{})}; };
 /* Reticle holdover: which hash mark to put on the target. */
-const reticleOf = r => CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
+const reticleOf = r => { const t=CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
+  if (!t.custom) return t;
+  // Custom BDC: build the marks from the rifle's own entries.
+  const marks=String(r.bdcMarks||'').split(/[,\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b).slice(0,12), unit=r.bdcUnit==='MIL'?'MIL':'MOA';
+  if (!marks.length) return {name:t.name, unit, step:unit==='MIL'?1:2, custom:true, empty:true};
+  const ord=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th','11th','12th'];
+  return {name:t.name, unit, step:unit==='MIL'?.5:2, sfp:true, custom:true, bdc:marks, bdcNames:marks.map((_,i)=>`${ord[i]} mark`), bdcShort:ord.slice(0,marks.length), calNote:'Check the power in your scope\'s manual.', classes:[]}; };
 function holdMarks(r,inches,yd,axis='elev'){ const t=reticleOf(r); if (!t.unit || !(yd>0)) return null;
   const units=inches/Ballistics.inPerUnit(t.unit,yd), o={units, inches, marks:units/t.step, unit:t.unit, step:t.step, t, axis, mag:+r.retMag||null};
   if (t.bdc && axis==='elev') o.bdc=true; return o; }
@@ -54,6 +60,7 @@ function bdcText(m,short){ const t=m.t, u=m.units, B=t.bdc, N=short?t.bdcShort:t
   return short?`${N[j-1]}–${N[j]}`:`Between the ${N[j-1]} and ${N[j]} (${v}), ${f<.4?'closer to the '+N[j-1]:f>.6?'closer to the '+N[j]:'about halfway'}`; }
 // Windage on a reticle with side posts: marks every step until the post.
 function windText(m){ if (!m) return ''; const n=Math.abs(m.marks), dir=m.units>0?'right':'left';
+  if (m.t.custom) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}`;
   if (m.t.windPost && Math.abs(m.units)>=m.t.windPost) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}, at or past the thick post`;
   return `wind: hold ${r1(n)} marks ${dir} (${r1(Math.abs(m.units))} ${m.unit})`; }
 function marksText(m,dirWord){ if (!m) return ''; if (m.bdc) return bdcText(m); const n=Math.abs(m.marks), ord=k=>k+((k%100>=11&&k%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[k%10]||'th'));

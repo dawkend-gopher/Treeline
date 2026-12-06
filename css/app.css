@@ -282,3 +282,11 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .sitplus b{font-size:30px;line-height:1}
 .sitplus span{font-size:15px}
 .sitminus{min-height:32px;padding:0}
+/* Food sources and trail cameras */
+.food{width:18px;height:18px;border-radius:4px;transform:rotate(45deg);border:2px solid #fff;box-shadow:0 1px 4px #0008;background:#6b7d5c}
+.food.f-starting{background:#9bbf5a}.food.f-peak{background:#e2c044}.food.f-done{background:#7a6a5a}.food.f-notyet{background:#5c6b6e}
+.camcard{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.camadd{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.camhist{display:grid;grid-template-columns:repeat(24,1fr);gap:1px;height:46px;align-items:end;margin-top:6px}
+.camhist i{display:block;background:var(--brassbg);border-radius:2px 2px 0 0;min-height:1px}
+.camaxis{display:flex;justify-content:space-between}

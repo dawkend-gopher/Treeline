@@ -66,8 +66,15 @@ const CONFIG = {
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [
     {name:'Duplex (plain crosshair)'},
+    // Plain-crosshair hunting reticles under their own names. No hold marks: hold with inches or dial.
+    {name:'Leupold Duplex'}, {name:'Vortex V-Plex'}, {name:'Bushnell Multi-X'}, {name:'Nikon / Burris Plex'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
     {name:'MOA hash marks, 2 MOA apart', unit:'MOA', step:2},
+    {name:'MIL hash marks, 1 mil apart', unit:'MIL', step:1},
+    {name:'MIL hash marks, 0.5 mil apart', unit:'MIL', step:.5},
+    // Any BDC reticle (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC, others): type the
+    // mark values from your scope's own manual, since they change from model to model.
+    {name:'Custom BDC (enter my scope\'s marks)', unit:'MOA', step:2, sfp:true, custom:true},
     // Vortex Dead-Hold BDC (MOA), from Vortex's reticle manual (VTX M-00355 and the Crossfire II manual).
     // Second focal plane: the values are true at the scope's highest power on most models.
     {name:'Vortex Dead-Hold BDC (MOA)', unit:'MOA', step:2, sfp:true, maker:'Vortex',
@@ -109,6 +116,8 @@ const CONFIG = {
     {k:'clickValue',label:'Value per click',type:'number',step:.025,tip:'clicks',help:'1/4 MOA = 0.25 · 1/8 MOA = 0.125 · 0.1 MIL = 0.1'},
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
+    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
+    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc'},
     {k:'retMag',label:'Power the reticle marks are true at (x)',type:'number',step:1,tip:'retmag',help:'Usually your scope\'s highest power (for example 12 on a 4-12x). Leave blank if your reticle is in the first focal plane.'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
     {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},
@@ -170,6 +179,7 @@ const TIPS = {
   stand:{t:'Good winds',b:'Pick the wind directions that let you hunt this stand without your scent blowing toward where animals come from. Forecast then tells you which stand suits the day\'s wind.'},
   g7:{t:'G7 BC',b:'A second BC number, measured against a sleeker reference bullet. Long, boat-tail hunting and match bullets fly more like that shape, so G7 predicts drop and drift more accurately past about 300 yards. If a load has one, Treeline uses it automatically (you can turn that off in Setup).'},
   reticle:{t:'Reticle hash marks',b:'Many scopes have marks on the crosshair spaced a set amount apart, such as 2 MOA or 0.5 MIL; your scope manual says which. Pick yours and Treeline tells you which mark to put on the animal. On most scopes (second focal plane) the marks are only true at full power, so hold over at full power.'},
+  custombdc:{t:'Custom BDC reticle',b:'BDC reticles (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC and others) space their marks differently on each scope model and power. Find the subtension chart in your scope\'s manual or on the maker\'s website. It lists how far each mark sits below the center, in MOA or mils. Type those numbers in order, then set the power they\'re true at. Treeline then names the mark to hold on and shows which yardage each one matches for your load.'},
   retmag:{t:'Reticle power',b:'On most hunting scopes (second focal plane) the reticle stays the same size while the target gets bigger, so the hash marks only match their listed values at one power, usually the highest. Enter that power and Treeline reminds you to turn to it before holding over. At half that power, each mark covers twice as much.'},
   mag:{t:'Scope power',b:'The scope view uses the field of view of a typical hunting scope at that power. Your scope may show slightly more or less.'}
 };

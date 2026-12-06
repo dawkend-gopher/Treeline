@@ -178,16 +178,30 @@ const SeasonGuide = {
       ${this.rutStrip()}
       ${Rut.set()?`<button class="ghost tiny" data-setrut style="margin-top:8px;min-height:34px;padding:0 12px">Change breeding date or settings</button>`:''}
       ${sp.calibrated?'<div class="tiny muted" style="margin-top:8px">Weights are tuned to your journal. See Journal for details.</div>':''}</div>`; },
-  // A small calendar strip: phases across about 4 months, with today and the Rutting Moon marked.
+  // Rut calendar: about 4½ months of phases around your breeding date, built in HTML so the
+  // text stays phone-sized at any width. Today sits above the bar; dates sit below it.
   rutStrip(){ if (!Rut.set()) return '';
-    const now=Date.now()+UIx.dayOff*DAY, n0=Rut.days(now), c=now-n0*DAY, a=c-70*DAY, b=c+70*DAY, W=320, x=t=>Math.round((t-a)/(b-a)*W);
-    const col={early:'var(--line)',pre:'#c9b37a',seek:'var(--brassbg)',lock:'#b9824a',post:'#c9b37a',late:'var(--line)'};
-    let g=Rut.PHASES.map(p=>{ const s=Math.max(a,c+p.a*DAY), e=Math.min(b,c+p.b*DAY); return e>s?`<rect x="${x(s)}" y="8" width="${x(e)-x(s)}" height="16" fill="${col[p.id]}"/>`:''; }).join('');
-    const rm=[new Date(c).getFullYear()-1,new Date(c).getFullYear()].map(ruttingMoon).find(t=>t&&t>a&&t<b);
-    if (rm) g+=`<circle cx="${x(rm)}" cy="16" r="5" fill="#fff" stroke="var(--ink)"/><text x="${x(rm)}" y="40" font-size="10" text-anchor="middle" fill="var(--muted)">Rutting Moon</text>`;
-    g+=`<line x1="${x(now)}" x2="${x(now)}" y1="2" y2="30" stroke="var(--blaze)" stroke-width="3"/><text x="${x(c)}" y="40" font-size="10" text-anchor="middle" fill="var(--ink)">${esc(Rut.label())}</text>`;
-    return `<svg viewBox="0 -2 ${W} 46" style="width:100%;margin-top:8px" role="img" aria-label="Rut calendar">${g}</svg>
-      <div class="legend tiny"><span><i class="sw" style="background:var(--brassbg)"></i>Peak rut activity</span><span><i class="sw" style="background:#b9824a"></i>Lockdown</span><span><i class="sw" style="background:var(--blaze)"></i>${UIx.dayOff?'Selected day':'Today'}</span></div>`; },
+    const now=Date.now()+UIx.dayOff*DAY, c=now-Rut.days(now)*DAY, a=c-70*DAY, b=c+70*DAY, pct=t=>(t-a)/(b-a)*100;
+    const fmt=t=>new Date(t).toLocaleDateString([], {month:'short',day:'numeric'});
+    const SHORT={early:'Early',pre:'Pre-rut',seek:'Peak rut',lock:'Lockdown',post:'Post-rut',late:'Late'};
+    const segs=Rut.PHASES.map(p=>{ const s0=Math.max(a,c+p.a*DAY), e0=Math.min(b,c+p.b*DAY); if (e0<=s0) return '';
+      const w=pct(e0)-pct(s0), cur=now>=c+p.a*DAY&&now<c+p.b*DAY;
+      return `<div class="rs-seg rs-${p.id}${cur?' rs-cur':''}" style="width:${w}%" title="${esc(p.name)}: ${fmt(c+Math.max(p.a,-70)*DAY)} to ${fmt(c+Math.min(p.b,70)*DAY)}">${w>=11?`<span>${SHORT[p.id]}</span>`:''}</div>`; }).join('');
+    // A label near either edge hugs that edge instead of centering, so it never gets cut off.
+    const pin=(t,cls,label,row)=>{ const x=pct(t), al=x<18?'l':x>82?'r':'c';
+      return `<div class="rs-pin ${cls} rs-${row}" style="left:${x}%"><i></i><span class="rs-lab rs-${al}">${label}</span></div>`; };
+    const y=new Date(c).getFullYear(), rm=[y-1,y].map(ruttingMoon).find(t=>t&&t>a&&t<b);
+    const lowRow='below2';   // its own row, so it can never collide with the breeding date label
+    // Month ticks
+    let ticks=''; const d=new Date(a); d.setDate(1); d.setMonth(d.getMonth()+1);
+    for (; d.getTime()<b; d.setMonth(d.getMonth()+1)) ticks+=`<span style="left:${pct(d.getTime())}%">${d.toLocaleDateString([], {month:'short'})}</span>`;
+    return `<div class="rutstrip" role="img" aria-label="Rut calendar around your breeding date of ${esc(Rut.label())}">
+        <div class="rs-top">${pin(now,'rs-today',`${UIx.dayOff?'Selected day':'Today'} · ${fmt(now)}`,'above')}</div>
+        <div class="rs-bar">${segs}</div>
+        <div class="rs-ticks">${ticks}</div>
+        <div class="rs-bottom ${lowRow==='below2'?'two':''}">${pin(c,'rs-breed',`<b>Breeding date</b> ${fmt(c)}`,'below')}${rm?pin(rm,'rs-moon',`Rutting Moon ${fmt(rm)}`,lowRow):''}</div>
+      </div>
+      <div class="legend tiny"><span><i class="sw rs-pre"></i>Pre-rut / post-rut</span><span><i class="sw rs-seek"></i>Peak rut activity</span><span><i class="sw rs-lock"></i>Lockdown</span><span><i class="sw rs-sw-moon"></i>Rutting Moon (folk timing)</span></div>`; },
   solunarPanel(){
     const rm=ruttingMoon(new Date(Date.now()-120*DAY).getFullYear()), mw=S.species==='deer'?Math.round(+S.moonW||0):null;
     return `<details class="solpanel" style="margin-top:12px"><summary class="small"><b>Does the moon matter? What hunters believe and what studies found</b></summary>

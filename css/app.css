@@ -247,3 +247,30 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .wtsave{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--panel);padding-bottom:6px;padding-top:12px;margin-top:14px;border-top:1px solid var(--line)}
 .btnlink{text-decoration:none;display:block}
 .card.flash{box-shadow:0 0 0 3px var(--brassbg);transition:box-shadow .4s}
+/* Rut calendar strip */
+.rutstrip{position:relative;margin:14px 2px 4px;font-size:13px}
+.rs-top{position:relative;height:24px}
+.rs-bar{display:flex;height:30px;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.rs-seg{display:flex;align-items:center;justify-content:center;min-width:0;border-right:1px solid var(--panel);font-size:12px;font-weight:700;letter-spacing:.02em;white-space:nowrap;overflow:hidden}
+.rs-seg:last-child{border-right:0}
+.rs-early,.rs-late{background:var(--soft);color:var(--mute)}
+.rs-pre,.rs-post{background:light-dark(#e3d3a8,#4a4128);color:light-dark(#5c4813,#e6d6a6)}
+.rs-seek{background:var(--brassbg);color:var(--brassink)}
+.rs-lock{background:light-dark(#b9824a,#9a6a3c);color:#fff}
+.rs-ticks{position:relative;height:18px;border-top:0}
+.rs-ticks span{position:absolute;top:2px;transform:translateX(-50%);font-size:11px;color:var(--mute);padding-left:0}
+.rs-ticks span::before{content:'';position:absolute;left:50%;top:-6px;width:1px;height:5px;background:var(--mute)}
+.rs-bottom{position:relative;height:30px}.rs-bottom.two{height:52px}
+.rs-pin{position:absolute;top:0;width:0}
+.rs-pin i{position:absolute;left:-1.5px;width:3px;border-radius:2px}
+.rs-lab{position:absolute;white-space:nowrap;color:var(--ink);line-height:1.2}
+.rs-lab.rs-c{transform:translateX(-50%)}.rs-lab.rs-l{left:-4px}.rs-lab.rs-r{right:-4px}
+.rs-above .rs-lab{bottom:4px;font-weight:700;color:var(--blaze)}
+.rs-above i{top:20px;height:36px;background:var(--blaze)}
+.rs-today{top:0}.rs-top .rs-pin{top:0}.rs-top .rs-lab{top:0;bottom:auto}
+.rs-below .rs-lab{top:6px}.rs-below2 .rs-lab{top:28px}
+.rs-breed i{top:-48px;height:30px;background:var(--ink);opacity:.75}
+.rs-moon i{top:-39px;left:-6px;width:12px;height:12px;border-radius:50%;background:#f4f1e8;border:1.5px solid #6b6b6b;box-sizing:border-box}
+.rs-moon .rs-lab::before,.rs-sw-moon{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#f4f1e8;border:1.5px solid var(--mute);margin-right:4px;vertical-align:-1px}
+.rs-moon .rs-lab{color:var(--mute)}
+.legend .sw.rs-pre,.legend .sw.rs-seek,.legend .sw.rs-lock{border:0}

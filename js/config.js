@@ -28,6 +28,7 @@ const RELEASE = {
     'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
     'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',
     'The moon is now a small tie-breaker you control (0 to 15%), with a new panel on what hunters believe and what the studies found, including this season\'s Rutting Moon.',
+    'Vortex Dead-Hold BDC (MOA) reticle added. Pick it in Locker → Edit rifle and enter the power its marks are true at. The Range card then shows which yardage each hashmark matches for your load, next to Vortex\'s sample chart, and names the exact mark to hold on.',
     'Your journal now tracks does and bucks separately in What\'s working, and after 15 sits it starts tuning the score to what you actually see. The stand planner also notices stands you sat in the last few days.',
     'Offline map fix: close-up detail now downloads reliably (it could fail for spots you had already viewed), with retries when the map server is busy. Saved areas shows how much of each zoom level is saved, with a Fill in missing button. Missing close-ups show as an enlarged, slightly blurry version instead of gray.',
     'Offline maps are easier to trust: saved areas have a gold outline, a badge tells you if the spot you\'re viewing is saved, and "Check offline" shows only what\'s saved on your phone, exactly as it looks with no signal.',
@@ -64,6 +65,18 @@ const CONFIG = {
     {name:'Duplex (plain crosshair)'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
     {name:'MOA hash marks, 2 MOA apart', unit:'MOA', step:2},
+    // Vortex Dead-Hold BDC (MOA), from Vortex's reticle manual (VTX M-00355 and the Crossfire II manual).
+    // Second focal plane: the values are true at the scope's highest power on most models.
+    {name:'Vortex Dead-Hold BDC (MOA)', unit:'MOA', step:2, sfp:true, maker:'Vortex',
+      bdc:[1.5,4.5,7.5,11], bdcNames:['1st hashmark','2nd hashmark','3rd hashmark','top of the bottom post'], bdcShort:['1st','2nd','3rd','post'],
+      windPost:8,   // windage hashmarks every 2 MOA; the thick side posts start 8 MOA from center
+      calNote:'Vortex says the marks are true at the highest power on most models. Check your scope\'s manual.',
+      classes:[
+        {id:'A', name:'High power', cal:'.30-06, .308, .270, 6.5 Creedmoor', re:/30-06|\.?308|\.?270|6\.5|creed/i, zero:100, yd:[200,300,400,500]},
+        {id:'B', name:'High power / magnum', cal:'.300 Win Mag, 7mm Rem Mag', re:/mag/i, zero:200, yd:[300,400,500,600]},
+        {id:'C', name:'High-velocity small caliber', cal:'.223, 5.56, .243', re:/223|5\.56|243/i, zero:200, yd:[300,400,500,600]},
+        {id:'D', name:'Rimfire', cal:'.22 LR', re:/22 ?lr|long rifle/i, zero:50, yd:[70,90,110,130]},
+        {id:'E', name:'Straight wall', cal:'.450 Bushmaster, .350 Legend, .45-70', re:/450|350|45-70/i, zero:100, yd:[150,200,250,300]}]},
     {name:'MIL hash marks, 0.5 MIL apart', unit:'MIL', step:0.5},
     {name:'MIL hash marks, 1 MIL apart', unit:'MIL', step:1}
   ],
@@ -93,6 +106,7 @@ const CONFIG = {
     {k:'clickValue',label:'Value per click',type:'number',step:.025,tip:'clicks',help:'1/4 MOA = 0.25 · 1/8 MOA = 0.125 · 0.1 MIL = 0.1'},
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
+    {k:'retMag',label:'Power the reticle marks are true at (x)',type:'number',step:1,tip:'retmag',help:'Usually your scope\'s highest power (for example 12 on a 4-12x). Leave blank if your reticle is in the first focal plane.'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
     {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},
     {k:'notes',label:'Notes',type:'textarea'}
@@ -151,6 +165,7 @@ const TIPS = {
   stand:{t:'Good winds',b:'Pick the wind directions that let you hunt this stand without your scent blowing toward where animals come from. Forecast then tells you which stand suits the day\'s wind.'},
   g7:{t:'G7 BC',b:'A second BC number, measured against a sleeker reference bullet. Long, boat-tail hunting and match bullets fly more like that shape, so G7 predicts drop and drift more accurately past about 300 yards. If a load has one, Treeline uses it automatically (you can turn that off in Setup).'},
   reticle:{t:'Reticle hash marks',b:'Many scopes have marks on the crosshair spaced a set amount apart, such as 2 MOA or 0.5 MIL; your scope manual says which. Pick yours and Treeline tells you which mark to put on the animal. On most scopes (second focal plane) the marks are only true at full power, so hold over at full power.'},
+  retmag:{t:'Reticle power',b:'On most hunting scopes (second focal plane) the reticle stays the same size while the target gets bigger, so the hash marks only match their listed values at one power, usually the highest. Enter that power and Treeline reminds you to turn to it before holding over. At half that power, each mark covers twice as much.'},
   mag:{t:'Scope power',b:'The scope view uses the field of view of a typical hunting scope at that power. Your scope may show slightly more or less.'}
 };
 

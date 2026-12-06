@@ -17,17 +17,18 @@ Screens.range = { label:'Range card',
         <div style="text-align:center;margin-top:8px"><div class="big" id="sv_main">—</div><div class="small muted" id="sv_sub"></div></div>
         <label for="sv_yd" style="justify-content:space-between">Distance <span id="sv_ydl" class="os" style="font-size:20px">${e.viewYd} yd</span></label>
         <input id="sv_yd" type="range" min="25" max="${e.max}" step="5" value="${e.viewYd}">
-        <div class="row between" style="margin-top:6px"><span class="small muted">Scope power ${q('mag')}</span><div class="seg">${[3,6,9].map(m=>`<button class="${+e.mag===m?'on':''}" data-mag="${m}">${m}x</button>`).join('')}</div></div>
+        <div class="row between" style="margin-top:6px"><span class="small muted">Scope power ${q('mag')}</span><div class="seg">${[...new Set([3,6,9,...(+r.retMag>9?[+r.retMag]:[])])].map(m=>`<button class="${+e.mag===m?'on':''}" data-mag="${m}">${m}x</button>`).join('')}</div></div>
         <div class="small" id="sv_marks" style="text-align:center;margin-top:6px;font-weight:600"></div>
         ${reticleOf(r).unit?'':`<div class="tiny muted" style="text-align:center;margin-top:4px">Set your reticle in the Locker (Edit rifle) to see which hash mark to hold on. ${q('reticle')}</div>`}
         <div class="tiny muted" style="margin-top:10px">Wind: ${e.windMph} mph from ${e.windClock} o'clock. The brass dot is where the bullet lands when you hold as shown. The hollow ring is where it would land if you aimed dead-on.</div></div>
       <div class="card" id="trajcard"><div class="hd"><h3>${ic('arc')} Bullet path</h3><button class="brass" data-fire>Fire</button></div>
         <div class="fig" style="height:210px"><svg id="traj" role="img" aria-label="Bullet path chart"></svg></div></div>
       ${ok?this.huntCard(r,l):''}
+      ${ok?this.bdcCard(r,l):''}
       <div class="card" id="cardtable"><div class="hd"><h3>${ic('arc')} Your range card</h3></div>
         ${!ON_CLAUDE?`<button class="brass wide" data-card style="margin:8px 0 12px;min-height:54px;font-size:17px">${ic('down',20)} Save range card as a picture</button>`:''}
         <div class="tablewrap"><table><thead><tr><th>Yards</th><th>Path (in)</th><th>Dial</th><th>Hold ${u}</th>${reticleOf(r).unit?'<th>Marks</th>':''}<th>Drift (in)</th><th>Wind dial</th><th>fps</th><th>ft-lb</th></tr></thead><tbody>
-        ${rows.map(x=>{ const up=Math.round(x.upClicks), wd=Math.round(x.windClicks); return `<tr class="${x.yd===+r.zeroYd?'hl':''}"><td><b>${x.yd}</b></td><td>${x.dropIn>0?'+':''}${r1(x.dropIn)}</td><td>${up===0?'—':`${up>0?'UP':'DN'} ${Math.abs(up)}`}</td><td>${r1(Math.abs(x.holdUnits))} ${x.holdUnits>0.05?'high':x.holdUnits<-0.05?'low':''}</td>${reticleOf(r).unit?`<td>${(()=>{ const hm=holdMarks(r,-x.dropIn,x.yd); return hm&&Math.abs(hm.marks)>=.25?`${r1(Math.abs(hm.marks))}${hm.units<0?' above':''}`:'—'; })()}</td>`:''}<td>${r1(Math.abs(x.driftIn))} ${x.driftIn<0?'L':x.driftIn>0?'R':''}</td><td>${wd===0?'—':`${wd>0?'R':'L'} ${Math.abs(wd)}`}</td><td>${Math.round(x.v)}</td><td>${Math.round(x.energy)}</td></tr>`; }).join('')}
+        ${rows.map(x=>{ const up=Math.round(x.upClicks), wd=Math.round(x.windClicks); return `<tr class="${x.yd===+r.zeroYd?'hl':''}"><td><b>${x.yd}</b></td><td>${x.dropIn>0?'+':''}${r1(x.dropIn)}</td><td>${up===0?'—':`${up>0?'UP':'DN'} ${Math.abs(up)}`}</td><td>${r1(Math.abs(x.holdUnits))} ${x.holdUnits>0.05?'high':x.holdUnits<-0.05?'low':''}</td>${reticleOf(r).unit?`<td>${(()=>{ const hm=holdMarks(r,-x.dropIn,x.yd); if (hm&&hm.bdc) return bdcText(hm,true); return hm&&Math.abs(hm.marks)>=.25?`${r1(Math.abs(hm.marks))}${hm.units<0?' above':''}`:'—'; })()}</td>`:''}<td>${r1(Math.abs(x.driftIn))} ${x.driftIn<0?'L':x.driftIn>0?'R':''}</td><td>${wd===0?'—':`${wd>0?'R':'L'} ${Math.abs(wd)}`}</td><td>${Math.round(x.v)}</td><td>${Math.round(x.energy)}</td></tr>`; }).join('')}
       </tbody></table></div><div class="tiny muted" style="margin-top:8px">Path: + means above the crosshair. Dial = clicks so the crosshair is dead-on. Hold = aim that far high or low instead.</div></div>`
       :`<div class="warn" style="margin-top:14px">Add a BC and velocity to this load in the Locker to see where it hits. ${q('bc')}</div>`}
       ${ok?`<div class="card" id="truecard"><div class="hd"><h3>${ic('target')} True your velocity</h3>${q('truing')}</div>
@@ -66,12 +67,44 @@ Screens.range = { label:'Range card',
   reticleSVG(r,yd,k){
     const t=reticleOf(r);
     if (!t.unit) return `<g stroke="#111" stroke-width=".5"><line x1="-50" x2="-14" y1="0" y2="0" stroke-width="2.4"/><line x1="14" x2="50" y1="0" y2="0" stroke-width="2.4"/><line y1="-50" y2="-14" x1="0" x2="0" stroke-width="2.4"/><line y1="14" y2="50" x1="0" x2="0" stroke-width="2.4"/><line x1="-14" x2="14" y1="0" y2="0"/><line y1="-14" y2="14" x1="0" x2="0"/></g>`;
+    if (t.bdc) return this.bdcSVG(r,t,yd,k);
     const gap=t.step*Ballistics.inPerUnit(t.unit,yd)*k; let g=`<g stroke="#111" stroke-width=".55"><line x1="-50" x2="50" y1="0" y2="0"/><line y1="-50" y2="50" x1="0" x2="0"/>`;
     // When marks would crowd together at this power/distance, draw every 2nd or 5th one (still counted true).
     const stride=[1,2,5,10].find(s=>gap*s>=1.6)||10, lab=stride*2;
     for (let n=stride; n*gap<48; n+=stride){ const d=n*gap, big=n%lab===0, L=big?3.2:2; g+=`<line x1="${-L}" x2="${L}" y1="${d}" y2="${d}"/><line x1="${-L}" x2="${L}" y1="${-d}" y2="${-d}"/><line y1="${-L}" y2="${L}" x1="${d}" x2="${d}"/><line y1="${-L}" y2="${L}" x1="${-d}" x2="${-d}"/>`;
       if (big && d<44) g+=`<text x="${3.8}" y="${d+1.3}" font-size="3.4" fill="#111" stroke="none">${n}</text>`; }
     return g+'</g>'; },
+  // Dead-Hold style BDC: thin crosshair, uneven drop marks below center, 2 MOA windage marks,
+  // thick side posts from 8 MOA and a thick bottom post from 11 MOA. On a second focal plane scope the
+  // marks only match their values at the calibrated power, so the drawing scales them at other powers.
+  bdcSVG(r,t,yd,k){
+    const f=t.sfp&&+r.retMag?(+r.retMag)/(+S.env.mag||+r.retMag):1, m=v=>v*Ballistics.inPerUnit(t.unit,yd)*k*f;   // MOA -> svg units
+    let g=`<g stroke="#111" stroke-width=".5" stroke-linecap="butt"><line x1="${-m(t.windPost)}" x2="${m(t.windPost)}" y1="0" y2="0"/><line y1="-50" y2="${m(t.bdc[t.bdc.length-1])}" x1="0" x2="0"/>`;
+    g+=`<line x1="${-m(t.windPost)}" x2="-60" y1="0" y2="0" stroke-width="2.6"/><line x1="${m(t.windPost)}" x2="60" y1="0" y2="0" stroke-width="2.6"/><line y1="${m(t.bdc[t.bdc.length-1])}" y2="60" x1="0" x2="0" stroke-width="2.6"/>`;
+    for (let w=t.step; w<t.windPost-.01; w+=t.step) g+=`<line x1="${m(w)}" x2="${m(w)}" y1="-1.3" y2="1.3"/><line x1="${-m(w)}" x2="${-m(w)}" y1="-1.3" y2="1.3"/>`;
+    t.bdc.slice(0,-1).forEach((v,i)=>{ const L=[2.4,3,3.6][i]||3; g+=`<line x1="${-L}" x2="${L}" y1="${m(v)}" y2="${m(v)}"/>`; });
+    return g+'</g>'; },
+  // Which yardage each BDC mark matches with this rifle, load and zero, next to the maker's sample chart.
+  bdcCard(r,l){ const t=reticleOf(r); if (!t.bdc) return '';
+    const e={...S.env,windMph:0,inclineDeg:0}, Y=[...Array(240)].map((_,i)=>(i+1)*5), rows=tbl(r,l,e,Y);
+    const hold=x=>-x.dropIn/Ballistics.inPerUnit(t.unit,x.yd);
+    const yds=t.bdc.map(v=>{ for (let i=1;i<rows.length;i++){ const a=rows[i-1],b=rows[i]; if (b.yd<=+r.zeroYd) continue; const ha=hold(a),hb=hold(b);
+      if (ha<v && hb>=v) return Math.round(a.yd+(v-ha)/(hb-ha)*5); } return null; });
+    const cal=r.caliber||'', C=t.classes.find(c=>c.id==='B'&&c.re.test(cal))||t.classes.find(c=>c.re.test(cal));
+    const eth=Hunting.ethical(r,l), maxYd=eth&&eth.lim&&eth.lim.yd<1000?eth.lim.yd:null;
+    return `<div class="card" id="bdccard"><div class="hd"><h3>${ic('scope')} Your ${esc(t.name)} marks</h3>${q('retmag')}</div>
+      <p class="small muted" style="margin:4px 0 8px">Which distance each mark matches with <b>${esc(l.name)}</b>, a ${r.zeroYd} yd zero and today's conditions.</p>
+      <div class="tablewrap"><table><thead><tr><th>Mark</th><th>${t.unit}</th><th>Your yd</th>${C?`<th>Vortex ${C.id}</th>`:''}</tr></thead><tbody>
+        <tr class="hl"><td>Crosshair</td><td>0</td><td>${r.zeroYd}</td>${C?`<td>${C.zero}</td>`:''}</tr>
+        ${t.bdc.map((v,i)=>`<tr><td>${esc(['1st hashmark','2nd hashmark','3rd hashmark','Top of post'][i]||t.bdcNames[i])}</td><td>${v}</td><td><b>${yds[i]?yds[i]:'beyond 1,200'}</b>${maxYd&&yds[i]&&yds[i]>maxYd?' <span class="tiny" style="color:var(--ox)">past your ethical range</span>':''}</td>${C?`<td>${C.yd[i]}</td>`:''}</tr>`).join('')}
+      </tbody></table></div>
+      ${C?`<p class="tiny muted" style="margin:6px 0 0">Vortex ${C.id} = Vortex's sample chart for ${esc(C.cal)}.</p>`:''}
+      ${C&&+C.zero!==+r.zeroYd?`<div class="callout small" style="margin-top:8px">Vortex's class ${C.id} chart (${esc(C.cal)}) assumes a <b>${C.zero} yd zero</b>. You're zeroed at ${r.zeroYd} yd, so go by your yards, not theirs.</div>`:''}
+      <div class="warn tiny" style="margin-top:10px">${r.retMag?`Turn your scope to <b>${esc(r.retMag)}x</b> before holding on a mark. `:`Set the power your marks are true at (Locker → Edit rifle). `}${esc(t.calNote)} Confirm each mark on paper before you hunt.</div>
+      <details style="margin-top:8px"><summary class="small"><b>Vortex's sample chart for every class</b></summary>
+        <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>Class</th><th>Zero</th>${t.bdcShort.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>
+        ${t.classes.map(c=>`<tr><td><b>${c.id}</b> ${esc(c.name)}<div class="tiny muted">${esc(c.cal)}</div></td><td>${c.zero}</td>${c.yd.map(y=>`<td>${y}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <p class="tiny muted">From Vortex's Dead-Hold BDC MOA reticle manual. Vortex calls these a representative sample to check before hunting. Windage marks are 2 MOA apart, and the thick side posts start 8 MOA from center.</p></details></div>`; },
   // A clean printable dope card for this rifle and load, saved as a picture.
   async card(){
     const r=rifle(), l=curLoad(), e=S.env, t=reticleOf(r), m=effMV(r,l), L=Lp(r,l);
@@ -92,11 +125,11 @@ Screens.range = { label:'Range card',
       if (q.yd===+r.zeroYd){ x.fillStyle='#e8d6a8'; x.fillRect(32,y,W-64,rowH); }
       const up=Math.round(q.upClicks), wd=Math.round(q.windClicks), hm=holdMarks(r,-q.dropIn,q.yd);
       const cells=[`${q.yd}`,`${q.dropIn>0?'+':''}${r1(q.dropIn)}"`,up===0?'—':`${up>0?'UP':'DN'} ${Math.abs(up)}`,`${r1(Math.abs(q.holdUnits))}${q.holdUnits>0.05?' ↑':q.holdUnits<-0.05?' ↓':''}`,
-        ...(t.unit?[hm&&Math.abs(hm.marks)>=.25?r1(Math.abs(hm.marks)):'—']:[]),`${r1(Math.abs(q.driftIn))}"`,wd===0?'—':`${Math.abs(wd)}`];
+        ...(t.unit?[hm&&hm.bdc?bdcText(hm,true):hm&&Math.abs(hm.marks)>=.25?r1(Math.abs(hm.marks)):'—']:[]),`${r1(Math.abs(q.driftIn))}"`,wd===0?'—':`${Math.abs(wd)}`];
       x.fillStyle='#1b2620'; cells.forEach((v,ci)=>{ x.font=F(ci===0?700:500,32,ci===0?'Oswald':'Source Sans 3'); x.fillText(v,cols[ci][1],y+40); }); });
     x.fillStyle='#5e6a62';
     fit(`Path: + is above the crosshair. Dial = clicks to be dead-on. Hold ↑ = aim high.`,48,H-96,400,22);
-    if (t.unit) fit(`Marks = how many hash marks down to hold (${t.name}, true at full power on most scopes).`,48,H-66,400,22);
+    if (t.unit) fit(t.bdc?`Marks = which ${t.name} mark to hold on${r.retMag?`, with the scope on ${r.retMag}x`:', at the power your scope manual lists'}.`:`Marks = how many hash marks down to hold (${t.name}, true at full power on most scopes).`,48,H-66,400,22);
     x.font=F(400,22); x.fillText(`Treeline · ${new Date().toLocaleDateString()} · Confirm on paper before you hunt.`,48,H-34);
     const blob=await new Promise(res=>c.toBlob(res,'image/png')); const name=`range-card-${(r.name+'-'+l.name).replace(/[^a-z0-9]+/gi,'-').toLowerCase()}.png`;
     const file=new File([blob],name,{type:'image/png'});
@@ -121,8 +154,8 @@ Screens.range = { label:'Range card',
     const holdU=Math.abs(row.holdUnits), hIn=Math.abs(row.dropIn);
     $('#sv_main').textContent = hIn<0.75 ? 'Aim dead-on' : `Hold ${r1(hIn)}" ${row.dropIn<0?'high':'low'}`;
     $('#sv_sub').textContent = `${yd} yd · or dial ${up===0?'nothing':`${up>0?'UP':'DOWN'} ${Math.abs(up)} clicks`} (${r1(holdU)} ${r.clickUnit})${Math.abs(row.driftIn)>=0.75?` · wind ${r1(Math.abs(row.driftIn))}" ${row.driftIn<0?'left: hold right':'right: hold left'}`:''}`;
-    const hm=holdMarks(r,-row.dropIn,yd), wm=holdMarks(r,-row.driftIn,yd);
-    const mt=$('#sv_marks'); if (mt) mt.textContent = hm ? `Reticle: ${marksText(hm, hm.units>0?'below center':'above center')} ${S.showVitals?'on the vitals':'on your aim point'}${wm&&Math.abs(wm.marks)>=.25?` · wind: hold ${r1(Math.abs(wm.marks))} marks ${wm.units>0?'right':'left'}`:''}` : '';
+    const hm=holdMarks(r,-row.dropIn,yd), wm=holdMarks(r,-row.driftIn,yd,'wind'), tr=reticleOf(r);
+    const mt=$('#sv_marks'); if (mt) mt.textContent = hm ? `Reticle: ${marksText(hm, hm.units>0?'below center':'above center')} ${S.showVitals?'on the vitals':'on your aim point'}${wm&&Math.abs(wm.marks)>=.25?` · ${windText(wm)}`:''}${tr.sfp||r.retMag?` · scope on ${r.retMag?r.retMag+'x':'the power your manual lists'}`:''}` : '';
     $('#sv_ydl').textContent=`${yd} yd`;
   },
   traj(fire){

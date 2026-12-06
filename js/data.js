@@ -39,9 +39,24 @@ const usesG7 = l => S.useG7!==false && +l.bc7>0;
 const Lp = (r,l) => { const g7=usesG7(l), bc=(g7?+l.bc7:+l.bc)*(+l.bcScale||1); return {...l, mv:effMV(r,l).v, bc, ...(g7?{model:'G7'}:{})}; };
 /* Reticle holdover: which hash mark to put on the target. */
 const reticleOf = r => CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
-function holdMarks(r,inches,yd){ const t=reticleOf(r); if (!t.unit || !(yd>0)) return null;
-  const units=inches/Ballistics.inPerUnit(t.unit,yd); return {units, marks:units/t.step, unit:t.unit, step:t.step}; }
-function marksText(m,dirWord){ if (!m) return ''; const n=Math.abs(m.marks), ord=k=>k+((k%100>=11&&k%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[k%10]||'th'));
+function holdMarks(r,inches,yd,axis='elev'){ const t=reticleOf(r); if (!t.unit || !(yd>0)) return null;
+  const units=inches/Ballistics.inPerUnit(t.unit,yd), o={units, inches, marks:units/t.step, unit:t.unit, step:t.step, t, axis, mag:+r.retMag||null};
+  if (t.bdc && axis==='elev') o.bdc=true; return o; }
+// A BDC reticle has uneven marks (e.g. 1.5, 4.5, 7.5, 11 MOA), so name the nearest one.
+function bdcText(m,short){ const t=m.t, u=m.units, B=t.bdc, N=short?t.bdcShort:t.bdcNames, v=`${r1(Math.abs(u))} ${m.unit}`;
+  if (Math.abs(m.inches)<1) return short?'—':'Center of the crosshair';
+  if (u<0) return short?`${r1(-u)} up`:`Hold ${v} above center (this reticle has no marks above center)`;
+  if (u<.5) return short?'—':'Center of the crosshair';
+  const i=B.findIndex(x=>Math.abs(x-u)<=.4); if (i>=0) return short?N[i]:`${N[i]} (${v})`;
+  if (u>B[B.length-1]) return short?'past post':`Below the ${N[N.length-1]}: past the last mark (${v}), so dial instead`;
+  const j=B.findIndex(x=>x>u), lo=j?B[j-1]:0, f=Math.round((u-lo)/(B[j]-lo)*10)/10;
+  if (!j) return short?`<${N[0]}`:`Just above the ${N[0]} (${v})`;
+  return short?`${N[j-1]}–${N[j]}`:`Between the ${N[j-1]} and ${N[j]} (${v}), ${f<.4?'closer to the '+N[j-1]:f>.6?'closer to the '+N[j]:'about halfway'}`; }
+// Windage on a reticle with side posts: marks every step until the post.
+function windText(m){ if (!m) return ''; const n=Math.abs(m.marks), dir=m.units>0?'right':'left';
+  if (m.t.windPost && Math.abs(m.units)>=m.t.windPost) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}, at or past the thick post`;
+  return `wind: hold ${r1(n)} marks ${dir} (${r1(Math.abs(m.units))} ${m.unit})`; }
+function marksText(m,dirWord){ if (!m) return ''; if (m.bdc) return bdcText(m); const n=Math.abs(m.marks), ord=k=>k+((k%100>=11&&k%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[k%10]||'th'));
   if (n<0.25) return 'Center of the crosshair';
   const lo=Math.floor(n), f=n-lo, unit=`${r1(Math.abs(m.units))} ${m.unit}`;
   if (f<0.2 && lo>0) return `${ord(lo)} mark ${dirWord} (${unit})`;

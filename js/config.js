@@ -26,7 +26,7 @@ const RELEASE = {
   version: '1.15',
   notes: [
     'New scope list: Locker → Edit rifle → Pick my scope. Choose your Vortex, Leupold or Bushnell scope and Treeline fills in the reticle, click value and the power its marks are true at, then names the exact mark to hold on.',
-    'Subsonic ammo: more subsonic loads from Federal, Remington, Sig Sauer and Hornady, with a Subsonic only filter in the ammo list.',
+    'Subsonic ammo: more subsonic loads, including .308 Win from Federal and Barnes, plus .300 Blackout, .30-30 and .45-70, with a Subsonic only filter in the ammo list.',
     'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
     'Meat care: the Forecast tells you if it\'s cold enough to hang a deer or whether it needs a cooler today, based on health-department and extension guidance. The harvest log now tracks where the meat is and how many pounds you got.',
     'Thermals: on light-wind days, Treeline shows how air sliding down or up the slope at each stand can carry your scent, as a dashed blue cone on the map.',
@@ -34,7 +34,6 @@ const RELEASE = {
     'Trail cameras: add camera photos to a stand. Treeline reads when each was taken and shows what time of day deer pass by.',
     'Also new: a 14-day outlook, a Large text option, Custom BDC reticles (type your scope\'s marks), sharing places with a buddy by link, and a refreshed first-time setup.',
     'Maps: USGS aerial is now the default, and the Topo and Street maps were replaced by USGS topo (free government maps you can also save offline). The sharper Esri satellite map is still there.',
-    'Normal temperatures for the hunt score now come from NOAA\'s official 1991–2020 climate normals, built into the app, so they work offline too.',
     'Fonts and the map engine are now stored in the app, so it loads faster and sends less to outside servers.',
     'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
     'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',

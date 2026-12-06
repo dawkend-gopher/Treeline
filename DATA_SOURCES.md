@@ -8,7 +8,7 @@ Audited November 2026. This is a practical summary, not legal advice. Have a law
 | Source | Used for | License / terms | Free beta | Paid app |
 |---|---|---|---|---|
 | Open-Meteo (api.open-meteo.com) | Hourly forecast: temperature, wind, pressure, rain, humidity, sky | The free API is for non-commercial use only. Data is CC BY 4.0, so the visible credit "Weather data by Open-Meteo.com" is required (now shown on the Forecast tab and in Setup). | ✅ | ⚠ Buy an Open-Meteo commercial plan, or switch providers. Note the free National Weather Service forecast has no barometric pressure forecast, which the hunt score depends on. |
-| NOAA 1991–2020 U.S. Climate Normals (bundled in data/normals) | Normal daily high for the hunt score's temperature factor | US government, public domain. Built once by tools/build_normals.py on GitHub Actions; the app makes no outside request for it. (Replaced the Open-Meteo history API in Dec 2026, which would have required its pricier Professional plan.) | ✅ | ✅ |
+| Open-Meteo Historical Weather (archive-api.open-meteo.com) | 10 years of daily highs for the hunt score's normal temperature | Free for non-commercial use, CC BY 4.0 credit. A paid app needs Open-Meteo's Professional plan for history, or NOAA's public-domain 1991–2020 climate normals downloaded by the owner and bundled into the app. | ✅ | ⚠ |
 | National Weather Service (api.weather.gov) | Severe weather alerts | US government, public domain. Asks apps to identify themselves; browsers send their own identification. Not a warning service: the app says so. | ✅ | ✅ |
 | USGS The National Map (basemap.nationalmap.gov) | USGS aerial and USGS topo maps, offline areas | US government, public domain. | ✅ | ✅ |
 | Esri World Imagery (server.arcgisonline.com) | "Esri satellite" map (optional; USGS aerial is now the default) | Free use is tied to Esri software and terms. Revenue-generating apps need an ArcGIS Location Platform account with authenticated requests (a key). Offline downloading is not allowed. | ✅ (keep the Esri credit) | ⚠ Get an ArcGIS Location Platform key (it has a free tier), or make USGS aerial the default. |
@@ -20,8 +20,8 @@ Audited November 2026. This is a practical summary, not legal advice. Have a law
 | Sun, moon and solunar math | Astro calculations | Treeline's own code (public astronomy formulas). | ✅ | ✅ |
 
 ## Before charging, the to-do list
-Done (Dec 2026): USGS maps are the default; OpenStreetMap and OpenTopoMap removed; fonts and Leaflet stored in the app; normals switched to bundled NOAA data; privacy policy and terms drafted (PRIVACY.md, TERMS.md).
-1. Weather: buy an Open-Meteo commercial plan (Standard should cover the forecast now that normals come from NOAA), or rebuild the forecast on another licensed provider.
+Done (Dec 2026): USGS maps are the default; OpenStreetMap and OpenTopoMap removed; fonts and Leaflet stored in the app; privacy policy and terms drafted (PRIVACY.md, TERMS.md).
+1. Weather: buy an Open-Meteo commercial plan (Professional covers both the forecast and the normals history), or keep Standard for the forecast and bundle NOAA's climate normals file, downloaded by the owner from ncei.noaa.gov.
 2. Esri satellite: get an ArcGIS Location Platform key, or remove the option.
 3. Fill in the [bracketed] items in PRIVACY.md and TERMS.md, then have a lawyer review them, this list and the disclaimers.
 4. Show the final privacy policy and terms inside the app and on the Play Store listing.

@@ -23,8 +23,12 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.12',
+  version: '1.13',
   notes: [
+    'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
+    'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',
+    'The moon is now a small tie-breaker you control (0 to 15%), with a new panel on what hunters believe and what the studies found, including this season\'s Rutting Moon.',
+    'Your journal now tracks does and bucks separately in What\'s working, and after 15 sits it starts tuning the score to what you actually see. The stand planner also notices stands you sat in the last few days.',
     'Offline map fix: close-up detail now downloads reliably (it could fail for spots you had already viewed), with retries when the map server is busy. Saved areas shows how much of each zoom level is saved, with a Fill in missing button. Missing close-ups show as an enlarged, slightly blurry version instead of gray.',
     'Offline maps are easier to trust: saved areas have a gold outline, a badge tells you if the spot you\'re viewing is saved, and "Check offline" shows only what\'s saved on your phone, exactly as it looks with no signal.',
     'Factory loads from the list now bring their bullet length and minimum expansion speed where Federal publishes them, so spin drift and ethical range work automatically.',
@@ -70,6 +74,14 @@ const CONFIG = {
     turkey: {label:'Turkey',         w:{light:.35,solunar:.05,pressure:.10,wind:.25,temp:.05,rain:.20}, windCurve:'calm', morning:true},
     hogs:   {label:'Hogs',           w:{light:.30,solunar:.15,pressure:.15,wind:.15,temp:.20,rain:.05}, windCurve:'calm', night:true},
     ducks:  {label:'Ducks',          w:{light:.30,solunar:.05,pressure:.15,wind:.30,temp:.15,rain:.05}, windCurve:'windy'}
+  },
+  // Whitetail: what you're after. Weights add to 100 before the moon's share comes out.
+  // light=time of day, season=doe season timing, rut=rut phase, temp=temperature vs normal,
+  // hpress=hunting pressure (weekday + your own stand rest), wind, rain, pressure=barometer.
+  targets: {
+    doe:  {label:'Does (meat)', w:{light:40,season:15,rut:8, temp:12,hpress:12,wind:6,rain:4,pressure:3}},
+    any:  {label:'Any deer',    w:{light:35,season:10,rut:18,temp:12,hpress:12,wind:6,rain:4,pressure:3}},
+    buck: {label:'Mature buck', w:{light:30,          rut:30,temp:12,hpress:14,wind:5,rain:3,pressure:3}}
   },
   // Form fields. Add a line here and it shows up in the edit form automatically.
   // tip: the name of a help tip below, shown as a "?" button next to the field.
@@ -118,7 +130,10 @@ const TIPS = {
   uncert:{t:'How far off could it be?', b:'Treeline re-runs your trajectory with the speed a little faster, the BC a little lower, and the wind call a little off, then shows how far the impact moves at each distance. It\'s an estimate of typical error, not a guarantee. The speed numbers assumed are about 15 fps if trued, 20 if chronographed, 60 for a barrel-adjusted box speed and 75 for a plain box speed.'},
   groups:{t:'Range sessions', b:'Shoot a group at a known distance and measure how far its center landed above or below your aim. Log a few at different distances (200, 300, 400 yd are ideal). Treeline finds the velocity that makes its predictions match all of them, which is more reliable than truing from a single shot. If you dialed elevation for a group, enter the clicks so they can be accounted for.'},
   shotmark:{t:'Marking a shot', b:'Right after the shot, while you still have the spot fixed: face where the animal stood, tap "Use phone compass" (or pick a direction), enter the distance from your rangefinder or best guess, and save. Treeline puts a pin where the animal was, so you can walk to it later even in thick cover or after dark. Add blood or sign along the way to build a trail on the map.'},
-  score:{t:'Hunt score',b:'A 0–100 blend of light, solunar timing, barometer, wind, temperature trend and rain, weighted for the animal you picked. It comes from common hunting wisdom, not lab science.'},
+  score:{t:'Hunt score',b:'A 0–100 rating of how likely deer are to be moving in daylight. For whitetail it\'s built from GPS-collar research: time of day counts most, then your local rut, temperature compared with normal, and hunting pressure. Wind, rain and the barometer count a little, and the moon is a small tie-breaker you control. Each factor shows how strong its evidence is. Your journal fine-tunes it after about 15 sits.'},
+  target:{t:'What you\'re hunting',b:'Does and bucks follow different calendars. Does follow food, so early and late season score higher. Mature bucks follow the rut and avoid pressure, so the rut and stand rest count more. Any deer sits in between.'},
+  rutdate:{t:'Your breeding date',b:'The average date does in your area are bred (the mean conception date). State wildlife agencies map it from doe samples. Peak rut activity, when bucks chase and cruise in daylight, comes about two weeks before it. In Mississippi it varies by more than a month from one region to another, so look up your own spot.'},
+  moonw:{t:'Moon weight',b:'How much the solunar periods count in the score. Studies haven\'t found a consistent moon effect, so the default is small (5%). Set 0 to ignore it, or up to 15 if you believe in it.'},
   solunar:{t:'Solunar periods',b:'John Alden Knight\'s 1926 theory: animals move more when the moon is overhead or underfoot (major periods, about 2 hours) and when it rises or sets (minor, about 1 hour). The evidence is mixed, but a period that lands on dawn or dusk is worth planning around.',pic:'dial'},
   legal:{t:'Legal shooting light',b:'Most states allow shooting from about 30 minutes before sunrise to 30 minutes after sunset, but rules differ by state and species. Set yours in Setup and check your state\'s regulations.'},
   pressure:{t:'Barometer',b:'Many hunters see animals feed ahead of a falling barometer (a front coming in) and move again as it rises after the front passes.'},

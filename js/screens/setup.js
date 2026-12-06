@@ -1,5 +1,20 @@
 /* ===== Setup ===== */
 Screens.setup = { label:'Setup',
+  whitetail(){
+    const [m,d]=Rut.set()?S.rutDate.split('-').map(Number):[0,0], MO=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+    const C=Calib.compute();
+    return `<div class="card" id="wtcard"><h3>${ic('target')} Whitetail score</h3>
+      <label>What you're after ${q('target')}</label>
+      <div class="choice">${Object.entries(CONFIG.targets).map(([k,v])=>`<button class="${S.deerTarget===k?'on':''}" data-tg="${k}">${esc(v.label)}</button>`).join('')}</div>
+      <label for="rd_m">Your area's breeding date ${q('rutdate')}</label>
+      <div class="row" style="gap:8px"><select id="rd_m" style="flex:2"><option value="0">Month…</option>${[9,10,11,12,1,2].map(i=>`<option value="${i}" ${m===i?'selected':''}>${MO[i]}</option>`).join('')}</select>
+        <select id="rd_d" style="flex:1"><option value="0">Day…</option>${[...Array(31)].map((_,i)=>`<option ${d===i+1?'selected':''}>${i+1}</option>`).join('')}</select></div>
+      <div class="help">Find your spot on the <a href="https://www.mdwfp.com/wildlife-hunting/wildlife-species-program/deer-program/deer-breeding-date-map" target="_blank" rel="noopener">MDWFP breeding date map</a> (Mississippi) or your state wildlife agency's rut or breeding map. ${Rut.set()?`Peak rut activity starts about <b>${new Date(new Date(2001,m-1,d).getTime()-14*DAY).toLocaleDateString([], {month:'long',day:'numeric'})}</b>.`:'Until you set it, the rut counts as neutral.'}</div>
+      <label for="s_moon">Moon weight: <b id="moonv">${Math.round(+S.moonW||0)}%</b> ${q('moonw')}</label>
+      <input id="s_moon" type="range" min="0" max="15" step="1" value="${Math.round(+S.moonW||0)}">
+      <div class="help">Studies haven't found a consistent moon effect, so it starts small. Set 0 to ignore it, or raise it if you trust the moon.</div>
+      <label style="justify-content:space-between;margin-top:10px">Tune the score to my journal<input type="checkbox" data-calib ${S.calib!==false?'checked':''} style="width:26px;min-height:26px;flex:none"></label>
+      <div class="help">${C.mult?`On: using ${C.n} logged sits.`:`Starts after ${Calib.MIN} sits logged with this version (${C.n} so far).`}</div></div>`; },
   render(){
     const L=S.location;
     return `<div class="wrap"><h1>Setup</h1>
@@ -11,6 +26,7 @@ Screens.setup = { label:'Setup',
       <div class="card"><h3>${ic('target')} What you're hunting</h3><div class="choice">${Object.entries(CONFIG.species).map(([k,v])=>`<button class="${S.species===k?'on':''}" data-sp="${k}">${esc(v.label)}</button>`).join('')}</div>
         <label for="s_legal">Legal light, minutes before and after ${q('legal')}</label><input id="s_legal" type="number" inputmode="decimal" data-legal value="${S.legalMin}">
         <label for="s_alt">Elevation at your spot (ft)</label><input id="s_alt" type="number" inputmode="decimal" data-alt value="${S.env.altFt}"></div>
+      ${S.species==='deer'?this.whitetail():''}
       ${ON_CLAUDE?'':`<div class="card"><h3>${ic('rifle')} Install Treeline</h3><p class="small" style="margin-top:4px">Put Treeline on your home screen so it opens like an app and works offline in the woods.</p>
         ${UIx.installEvt?`<button class="brass" data-install>Install app</button>`:`<p class="small muted">In Chrome, tap the ⋮ menu, then <b>Add to Home screen</b> (or <b>Install app</b>). If it's already installed, you're set.</p>`}</div>`}
       <div class="card"><h3>${ic('arc')} Ballistics</h3>
@@ -44,16 +60,21 @@ Screens.setup = { label:'Setup',
       ${CHANNEL==='dev'?`<div class="card"><h3>Preview copy</h3><p class="small">This is the test version at /dev/. It keeps its own data, separate from the real app, so nothing you do here touches anyone's real data.</p>
         <button data-devcopy>Copy my real data into the preview</button></div>`:''}
       <p class="tiny muted" style="text-align:center">Treeline ${esc(RELEASE.version)}${CHANNEL==='dev'?' · preview':''} · data format ${SCHEMA}</p>
-      <div class="card"><h3>How the numbers work</h3><p class="small">Sun, moon and solunar times are calculated on your phone from your coordinates, so they work with no signal. The hunt score blends six factors weighted for your species. Ballistics use a standard drag model (G1/G7) with your BC, velocity, scope height, temperature and elevation. They'll get you on paper fast, but always confirm on paper before you hunt.</p></div></div>`;
+      <div class="card"><h3>How the numbers work</h3><p class="small">Sun, moon and solunar times are calculated on your phone from your coordinates, so they work with no signal. For whitetail, the hunt score is built from GPS-collar research and weighted for does, bucks or any deer (tap any hour on the Forecast to see each factor and how strong its evidence is). Other species use simpler rule-of-thumb scores. Ballistics use a standard drag model (G1/G7) with your BC, velocity, scope height, temperature and elevation. They'll get you on paper fast, but always confirm on paper before you hunt.</p></div></div>`;
   },
   bind(){
     $('[data-loc]').onchange=e=>{ S.location.name=e.target.value; Store.save(); };
     $('[data-coords]').onchange=e=>{ const m=e.target.value.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
       if (!m || Math.abs(+m[1])>90 || Math.abs(+m[2])>180){ toast('Couldn\'t read those coordinates'); return; }
-      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Weather.load(true).then(()=>toast('Location saved')); };
+      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Normals.load(); Weather.load(true).then(()=>toast('Location saved')); };
     $('[data-gps]').onclick=()=>{ if (!navigator.geolocation){ toast('Location isn\'t available here'); return; }
       navigator.geolocation.getCurrentPosition(p=>{ S.location.lat=+p.coords.latitude.toFixed(4); S.location.lon=+p.coords.longitude.toFixed(4); Store.save(); Weather.load(true); go(); },
         ()=>toast('Location is blocked here. Paste coordinates instead.'),{timeout:10000}); };
+    $$('#wtcard [data-tg]').forEach(b=>b.onclick=()=>{ S.deerTarget=b.dataset.tg; Store.save(); go(); });
+    const rd=()=>{ const m=+$('#rd_m').value, d=+$('#rd_d').value; if (m&&d){ const max=new Date(2001,m,0).getDate(); S.rutDate=`${String(m).padStart(2,'0')}-${String(Math.min(d,max)).padStart(2,'0')}`; Store.save(); toast('Breeding date saved'); go(); } };
+    if ($('#rd_m')){ $('#rd_m').onchange=rd; $('#rd_d').onchange=rd;
+      $('#s_moon').oninput=e=>{ $('#moonv').textContent=e.target.value+'%'; }; $('#s_moon').onchange=e=>{ S.moonW=+e.target.value; Store.save(); };
+      $('[data-calib]').onchange=e=>{ S.calib=e.target.checked; Store.save(); go(); }; }
     $$('[data-sp]').forEach(b=>b.onclick=()=>{ S.species=b.dataset.sp; Store.save(); go(); });
     $('[data-legal]').onchange=e=>{ S.legalMin=+e.target.value||0; Store.save(); };
     $('[data-alt]').onchange=e=>{ S.env.altFt=+e.target.value||0; Store.save(); };

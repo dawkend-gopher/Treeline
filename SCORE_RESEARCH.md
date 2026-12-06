@@ -1,6 +1,6 @@
 # Treeline hunt score: research brief (whitetail)
 
-Draft for review, December 2026. Each factor lists what the research found, an evidence grade, and a proposed weight. The weights add up to 100. Nothing in the app changes until these are approved.
+December 2026, approved and built in version 1.13. Each factor lists what the research found, an evidence grade, and its weight. Section 10 has the per-target weights the app actually uses (does, any deer, mature buck). The single weights in sections 1–8 were the first draft before the target split.
 
 Evidence grades:
 - **Strong:** repeated GPS-collar studies agree.
@@ -75,6 +75,33 @@ Evidence grades:
 ## 9. Your own journal: calibrates the rest
 - After about 15 sits, Treeline checks which factors actually matched your sightings at your stands, and nudges the weights for you (capped, and shown openly). Local patterns (food sources, pressure, terrain) beat any general model.
 
+## 10. What you're hunting: does vs bucks (built)
+Does and bucks follow different calendars, so the hunter picks a target and each gets its own weights (out of 100, before the moon's share comes out):
+
+| Factor | Does (meat) | Any deer | Mature buck |
+|---|---|---|---|
+| Light / time of day | 40 | 35 | 30 |
+| Season timing (doe food calendar) | 15 | 10 | — |
+| Rut phase | 8 (doe curve) | 18 (buck curve) | 30 (buck curve) |
+| Temperature vs normal | 12 | 12 | 12 |
+| Hunting pressure and stand rest | 12 | 12 | 14 |
+| Wind / rain / barometer | 6 / 4 / 3 | 6 / 4 / 3 | 5 / 3 / 3 |
+| Moon (solunar) | 0–15, default 5, taken proportionally from the rest | same | same |
+
+Evidence behind the split:
+- Bucks: MSU's Mississippi GPS-collar work found about a third of buck movements in daylight in October–November, rising past 40% in the rut, with daily distance nearly doubling. Bucks avoided stand locations for 3–5 days after a single hunt, and daylight visits to hunted areas fell from about 1 in 3 early to 1 in 20 by week 13 (Field & Stream summary of the collar research).
+- Does: an Auburn study found doe movement rate and activity greatest near the peak of breeding, with about half of does making short excursions out of their home range around their own conception date. Outside that, doe movement follows food.
+- Doe season timing: early season deer are unpressured and adult does are easy to tell from small fawns; late season brings cold weather (meat care) and well-defined feeding patterns.
+- Pressure: deer daytime activity fell 24% on Sundays compared with Fridays (Wiskirchen et al. 2022).
+
+How each is built:
+- **Rut phase** uses the hunter's own mean conception date (Setup, with a link to the MDWFP map). Until it's set, the factor is neutral (0.5). Buck curve: 0.2 at 60 days before, 0.35 at 35 before, 0.75 at 21 before, 1.0 from 14 before through the breeding date, 0.55 through lockdown and post-rut, a bump to 0.7 at 28 days after (second rut), then 0.3. Doe curve: 1.0 within 5 days of the breeding date, tapering to 0.4 by 21 days.
+- **Light**: unchanged, except for buck and any-deer hunters, midday counts 0.6 instead of 0.3 during peak rut activity (21 days before through the breeding date).
+- **Temperature**: today's forecast high against the normal high for the date (10 years of Open-Meteo history, ±7-day smoothing). Falls back to change from yesterday when the normal isn't available. Hours at 72°F+ and 80°F+ are capped low.
+- **Hunting pressure**: day of week (Sunday lowest, Thursday/Friday highest, Thanksgiving and Christmas week treated like weekends) blended with how recently you sat (45% of the factor for buck hunters, 25% otherwise). The stand planner also marks down stands sat in the last 4 days (strongly for buck hunters).
+- **Journal tuning**: after 15 sits logged with factor data, each factor's weight is nudged by how well it correlated with the target's count (does, bucks, or all deer). Capped at ±30%, shrunk toward no change with few sits, and shown in the Journal. It can be turned off in Setup.
+- **Season plan card**: phase-by-phase tips for does or bucks, a whole-season plan, and a rut calendar strip with the Rutting Moon marked for reference (not used in the score).
+
 ## Sources
 - Penn State Deer-Forest Study blog: moon (deer.psu.edu/wandering-in-the-moonlight), wind (deer.psu.edu/blown-away; deer.psu.edu/winds-surprising-effects-on-deer-movement), rain (deer.psu.edu/deer-and-rain-take-2), temperature (deer.psu.edu/the-heat-is-on)
 - Mississippi State University Extension P4068, "Lunar Legends: Does the Moon Influence Buck Activity?" (extension.msstate.edu)
@@ -82,6 +109,8 @@ Evidence grades:
 - Sullivan et al. 2016, Journal of the Southeastern Association of Fish and Wildlife Agencies, "Movement with the Moon" (deerlab.auburn.edu)
 - Sullivan et al. 2018, Wildlife Biology (deerlab.auburn.edu)
 - Wiskirchen et al. 2022, Wildlife Research (publish.csiro.au/wr/WR21047)
+- MSU Deer Lab GPS-collar research (Mississippi buck daytime movement and stand avoidance, via Field & Stream)
+- Auburn Deer Lab, doe excursions around conception
 - MDWFP deer breeding date map and "What triggers the whitetail rut" (mdwfp.com)
 - National Deer Association, "Does weather impact deer movement?" and "Hunting cold fronts" (deerassociation.com)
 - MeatEater / Wired to Hunt reviews of temperature, barometric pressure and the Rutting Moon theory (themeateater.com)

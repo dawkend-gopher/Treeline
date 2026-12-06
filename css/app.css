@@ -235,3 +235,10 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .covlist{margin-top:8px}
 .covrow{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3em;gap:8px;align-items:center;margin:3px 0}
 .covrow b{text-align:right}
+/* Whitetail score: evidence tags, target picker, solunar panel */
+.grade{display:inline-block;font-size:11px;line-height:1;padding:3px 6px;border-radius:9px;margin-left:4px;vertical-align:1px;white-space:nowrap}
+.g-strong{background:#dbe8d3;color:#2d4a22}.g-moderate{background:#efe4c6;color:#5c4813}.g-weak{background:#ece8e1;color:#5e584e}.g-folk{background:#e3e0ef;color:#433b6b}
+.seg.seg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.seg.seg3 button{padding:0 6px;min-width:0}
+.solpanel summary{cursor:pointer}
+.solpanel h4{font-family:inherit;font-weight:700}

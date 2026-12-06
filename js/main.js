@@ -40,6 +40,7 @@ window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); UIx.inst
 if (!ON_CLAUDE) Backup.persist().then(v=>{ UIx.persist=v; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
 Weather.load().then(()=>{ if (!$('.sheet') && !Store.locked) go(); });
+Normals.load().then(()=>{ UIx.weekKey=null; if (location.hash.replace('#','')in{'':1,forecast:1} && !$('.sheet') && !Store.locked) go(); });
 Store.connect(remote=>{
   if (remote && remote.rifles && remote.rifles.length && (remote.updated||0) >= (S.updated||0)){
     S=upgrade(remote); Store.saveLocal(S); const w=$('.sheet'); if (w && S.onboarded) w.remove(); go(); }

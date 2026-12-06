@@ -9,16 +9,18 @@ const UIx = {dayOff:0, hour:null, holes:[], tScale:8, zmode:'tap'};
 const Planner = {
   rank(t){ const w=Weather.at(t); if (w.dir==null||!S.stands.length) return null;
     const D=['N','NE','E','SE','S','SW','W','NW'], lab=compass(w.dir), i=D.indexOf(lab), near=[D[(i+1)%8],D[(i+7)%8]];
-    const seen=e=>Screens.journal.seen(e), all=S.log.length?S.log.reduce((a,e)=>a+seen(e),0)/S.log.length:0;
+    const tg=S.species==='deer'?S.deerTarget:'any', seen=e=>Calib.seenFor(e,tg), all=S.log.length?S.log.reduce((a,e)=>a+seen(e),0)/S.log.length:0;
     const list=S.stands.map(st=>{ const g=st.goodWinds||[], fit=g.includes(lab)?1:g.some(x=>near.includes(x))?.5:g.length?0:null;
       const h=S.log.filter(e=>e.standId===st.id&&e.dir===lab), n=h.length, avg=n?h.reduce((a,e)=>a+seen(e),0)/n:null;
-      const score=(fit==null?.3:fit)*2 + (n>=2&&all>0?Math.min(1.5,avg/all)*.8:0);
-      return {st,fit,n,avg,score}; }).sort((a,b)=>b.score-a.score);
+      const last=S.log.filter(e=>e.standId===st.id&&e.t<t-6*HOUR).reduce((a,e)=>Math.max(a,e.t),0), rest=last?(t-last)/DAY:null;
+      const restPen=rest==null||rest>=4.5?0:(tg==='buck'?1:.35)*(rest<1.5?1:rest<2.5?.6:.3);
+      const score=(fit==null?.3:fit)*2 + (n>=2&&all>0?Math.min(1.5,avg/all)*.8:0) - restPen;
+      return {st,fit,n,avg,score,rest}; }).sort((a,b)=>b.score-a.score);
     return {lab, mph:w.wind, list}; },
   // The one stand to recommend, or null if none has a workable wind.
   pick(t){ const r=this.rank(t); if (!r) return null; const b=r.list.find(x=>x.fit==null||x.fit>=.5); return {...r, best:b||null}; },
   why(x,lab){ return x.fit===1?`${lab} wind is right`:x.fit===.5?`${lab} wind is close`:'no good winds set yet'; },
-  hist(x,lab){ return x.n>=2?` · ${r1(x.avg)} seen per sit in ${lab} (${x.n} sits)`:''; }
+  hist(x,lab){ return (x.n>=2?` · ${r1(x.avg)} seen per sit in ${lab} (${x.n} sits)`:'')+(x.rest!=null&&x.rest<4.5?` · sat ${Math.max(1,Math.round(x.rest))} day${Math.round(x.rest)>1?'s':''} ago`:''); }
 };
 function standPick(t){ const p=Planner.pick(t); if (!p) return '';
   return `<span>${ic('tree',18)} ${p.best?`Sit <b>${esc(p.best.st.name)}</b> (${esc(Planner.why(p.best,p.lab))}${esc(Planner.hist(p.best,p.lab))})`:`No stand fits a ${p.lab} wind, so hunt where you can play it best`}</span>`; }

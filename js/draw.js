@@ -81,8 +81,8 @@ const Geo = {
 const MapKit = {
   map:null, group:null, loading:null,
   load(){ if (window.L) return Promise.resolve(); if (this.loading) return this.loading;
-    this.loading=new Promise((res,rej)=>{ const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-      const sc=document.createElement('script'); sc.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; sc.onload=()=>res(); sc.onerror=()=>{ this.loading=null; rej(); }; document.head.appendChild(sc); });
+    this.loading=new Promise((res,rej)=>{ const css=document.createElement('link'); css.rel='stylesheet'; css.href='vendor/leaflet/leaflet.css'; document.head.appendChild(css);
+      const sc=document.createElement('script'); sc.src='vendor/leaflet/leaflet.js'; sc.onload=()=>res(); sc.onerror=()=>{ this.loading=null; rej(); }; document.head.appendChild(sc); });
     return this.loading; },
   async mount(){
     const el=$('#map'); if (!el) return;
@@ -92,7 +92,7 @@ const MapKit = {
     const sel=S.stands.find(x=>x.id===UIx.selStand&&x.lat), first=S.stands.find(x=>x.lat);
     const v=UIx.mapView || (sel?{lat:sel.lat,lon:sel.lon,z:17}:first?{lat:first.lat,lon:first.lon,z:16}:{lat:S.location.lat,lon:S.location.lon,z:14});
     const m=this.map=L.map(el,{zoomControl:true}).setView([v.lat,v.lon],v.z);
-    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.sat; (t.offline&&'caches' in window&&(S.offlineAreas||[]).length ? OfflineMaps.layer(t,!!UIx.offCheck) : L.tileLayer(t.url,t.opt)).addTo(m);
+    const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.usgsSat; (t.offline&&'caches' in window&&(S.offlineAreas||[]).length ? OfflineMaps.layer(t,!!UIx.offCheck) : L.tileLayer(t.url,t.opt)).addTo(m);
     this.group=L.layerGroup().addTo(m);
     m.on('moveend',()=>{ const c=m.getCenter(); UIx.mapView={lat:c.lat,lon:c.lng,z:m.getZoom()}; Screens.stands.offBadge(); });
     m.on('contextmenu',e=>{ if (UIx.measure) return; Screens.stands.edit({id:uid(),name:'',lat:+e.latlng.lat.toFixed(5),lon:+e.latlng.lng.toFixed(5),height:'',goodWinds:[],notes:''},true); });

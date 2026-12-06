@@ -23,8 +23,11 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.13',
+  version: '1.14',
   notes: [
+    'Maps: USGS aerial is now the default, and the Topo and Street maps were replaced by USGS topo (free government maps you can also save offline). The sharper Esri satellite map is still there.',
+    'Normal temperatures for the hunt score now come from NOAA\'s official 1991–2020 climate normals, built into the app, so they work offline too.',
+    'Fonts and the map engine are now stored in the app, so it loads faster and sends less to outside servers.',
     'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
     'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',
     'The moon is now a small tie-breaker you control (0 to 15%), with a new panel on what hunters believe and what the studies found, including this season\'s Rutting Moon.',
@@ -46,13 +49,13 @@ const CONFIG = {
   clicksPerTurn: 60,
   // Map styles. Free public sources, fine for personal use; switch to a paid provider if the app goes public.
   maps: {
-    sat:   {label:'Satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}},
-    topo:  {label:'Topo',      url:'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', opt:{maxZoom:17, subdomains:'abc', attribution:'© OpenStreetMap contributors, SRTM · style © OpenTopoMap (CC-BY-SA)'}},
-    street:{label:'Street',    url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', opt:{maxZoom:19, attribution:'© OpenStreetMap contributors'}},
-    // US government maps (public domain). These are the only ones you can save for offline use:
-    // the other providers' terms don't allow downloading areas ahead of time.
+    // US government maps (public domain): free for any use, including a paid app, and the only
+    // ones you can save for offline use. USGS aerial is the default.
     usgsSat: {label:'USGS aerial', offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map: Orthoimagery (USDA NAIP)'}},
-    usgsTopo:{label:'USGS topo',   offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map'}}
+    usgsTopo:{label:'USGS topo',   offline:true, url:'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, maxNativeZoom:16, attribution:'USGS The National Map'}},
+    // Esri imagery: sharper in some places. Fine for the free beta; a paid app needs an ArcGIS
+    // Location Platform key (see DATA_SOURCES.md). No offline saving allowed.
+    sat:   {label:'Esri satellite', url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', opt:{maxZoom:19, attribution:'Imagery © Esri, Maxar, Earthstar Geographics'}}
   },
   // Offline map saving: the most map squares one saved area may hold (about 25 KB each).
   offlineMaxTiles: 2500,

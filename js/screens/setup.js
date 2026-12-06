@@ -53,6 +53,7 @@ Screens.setup = { label:'Setup',
       <details class="card"><summary><b>Data sources and credits</b></summary>
         <ul class="small" style="padding-left:20px;margin-top:8px">
           <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</li>
+          <li>Normal temperatures: <a href="https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals" target="_blank" rel="noopener">NOAA 1991–2020 U.S. Climate Normals</a> (public domain)</li>
           <li>Weather alerts: U.S. National Weather Service (public domain). Treeline is not a warning service.</li>
           <li>USGS aerial and topo maps: U.S. Geological Survey, The National Map (public domain)</li>
           <li>Satellite map: Esri, Maxar, Earthstar Geographics and the GIS user community</li>
@@ -82,7 +83,7 @@ Screens.setup = { label:'Setup',
     $('[data-loc]').onchange=e=>{ S.location.name=e.target.value; Store.save(); };
     $('[data-coords]').onchange=e=>{ const m=e.target.value.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
       if (!m || Math.abs(+m[1])>90 || Math.abs(+m[2])>180){ toast('Couldn\'t read those coordinates'); return; }
-      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Normals.load(); Weather.load(true).then(()=>toast('Location saved')); };
+      S.location.lat=+m[1]; S.location.lon=+m[2]; Store.save(); Weather.load(true).then(()=>toast('Location saved')); };
     $('[data-gps]').onclick=()=>{ if (!navigator.geolocation){ toast('Location isn\'t available here'); return; }
       navigator.geolocation.getCurrentPosition(p=>{ S.location.lat=+p.coords.latitude.toFixed(4); S.location.lon=+p.coords.longitude.toFixed(4); Store.save(); Weather.load(true); go(); },
         ()=>toast('Location is blocked here. Paste coordinates instead.'),{timeout:10000}); };

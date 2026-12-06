@@ -77,6 +77,7 @@ const Weather = (() => {
   // KEY is bumped when the forecast fields change, so old saved forecasts are refetched.
   const KEY=KEYP+'wx2'; let data=null, status='idle';
   async function load(force){
+    if (typeof Normals!=='undefined') Normals.load().then(()=>{ UIx.weekKey=null; });   // NOAA normals follow the location
     const {lat,lon}=S.location;
     try{ const c=JSON.parse(localStorage.getItem(KEY)||'null');
       if (c && c.lat===lat && c.lon===lon){ data=c; if (!force && Date.now()-c.at<HOUR){ status='live'; return; } } }catch(e){}

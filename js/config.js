@@ -23,8 +23,10 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.14',
+  version: '1.15',
   notes: [
+    'New scope list: Locker → Edit rifle → Pick my scope. Choose your Vortex, Leupold or Bushnell scope and Treeline fills in the reticle, click value and the power its marks are true at, then names the exact mark to hold on.',
+    'Subsonic ammo: more subsonic loads from Federal, Remington, Sig Sauer and Hornady, with a Subsonic only filter in the ammo list.',
     'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
     'Meat care: the Forecast tells you if it\'s cold enough to hang a deer or whether it needs a cooler today, based on health-department and extension guidance. The harvest log now tracks where the meat is and how many pounds you got.',
     'Thermals: on light-wind days, Treeline shows how air sliding down or up the slope at each stand can carry your scent, as a dashed blue cone on the map.',
@@ -72,6 +74,8 @@ const CONFIG = {
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [
     {name:'Duplex (plain crosshair)'},
+    // Filled in from the scope list (scopes.json): Locker → Edit rifle → Pick my scope.
+    {name:'My scope (picked from the list)', fromScope:true},
     // Plain-crosshair hunting reticles under their own names. No hold marks: hold with inches or dial.
     {name:'Leupold Duplex'}, {name:'Vortex V-Plex'}, {name:'Bushnell Multi-X'}, {name:'Nikon / Burris Plex'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
@@ -122,8 +126,8 @@ const CONFIG = {
     {k:'clickValue',label:'Value per click',type:'number',step:.025,tip:'clicks',help:'1/4 MOA = 0.25 · 1/8 MOA = 0.125 · 0.1 MIL = 0.1'},
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
-    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
-    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc'},
+    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',when:o=>/^Custom BDC/.test(o.reticle||''),tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
+    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc',when:o=>/^Custom BDC/.test(o.reticle||'')},
     {k:'retMag',label:'Power the reticle marks are true at (x)',type:'number',step:1,tip:'retmag',help:'Usually your scope\'s highest power (for example 12 on a 4-12x). Leave blank if your reticle is in the first focal plane.'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
     {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},

@@ -16,6 +16,7 @@ Audited November 2026. This is a practical summary, not legal advice. Have a law
 | ~~OpenStreetMap and OpenTopoMap~~ | Removed Dec 2026. Saved settings move to USGS aerial and USGS topo. | | | |
 | Fonts (Oswald, Source Sans 3) | Fonts, stored in the app (fonts/) | SIL Open Font License (copies in fonts/). No longer loaded from Google. | ✅ | ✅ |
 | Ammo list (ammo.json) | Factory load specs | Bullet weights, velocities and BCs are published facts from each manufacturer's own pages, and each entry cites its source. Brand names are trademarks, used only to identify the products. | ✅ | ✅ (have the lawyer glance at the brand-name usage) |
+| Scope list (scopes.json) | Reticle marks, click values, calibrated power | Facts from each maker's manual or reticle chart (Vortex, Leupold, Bushnell); each entry lists its sources. Brand names identify the products. | ✅ | ✅ (have the lawyer glance at brand-name usage) |
 | Sun, moon and solunar math | Astro calculations | Treeline's own code (public astronomy formulas). | ✅ | ✅ |
 
 ## Before charging, the to-do list

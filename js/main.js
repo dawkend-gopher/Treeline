@@ -8,10 +8,11 @@ function go(){
   catch(err){ $('#view').innerHTML = `<div class="wrap"><div class="warn">Something broke on this screen: ${esc(err.message)}</div></div>`; console.error(err); }
   if (UIx.lastTab===cur) window.scrollTo(0,y); else window.scrollTo(0,0);
   document.body.classList.toggle('night', cur==='stand');
+  applyTextSize();
   if (UIx.lastTab!==cur && S.onboarded && !$('.sheet')) setTimeout(()=>Coach.start(cur),400);
   UIx.lastTab=cur;
 }
-window.addEventListener('hashchange', ()=>{ Coach.clear(); UIx.hour=null; if (MapKit.map && location.hash!=='#stands'){ MapKit.map.remove(); MapKit.map=null; } go(); });
+window.addEventListener('hashchange', ()=>{ if (Share.check()){ go(); return; } Coach.clear(); UIx.hour=null; if (MapKit.map && location.hash!=='#stands'){ MapKit.map.remove(); MapKit.map=null; } go(); });
 
 /* ---------- start ---------- */
 /* Start-up never overwrites data it can't read: problems open the Rescue screen instead. */
@@ -26,6 +27,7 @@ function boot(){
   }
   Store.pill(); go();
   if (!S.onboarded) Wizard.open();
+  else if (Share.check()) go();
   else if (S.seenVersion!==RELEASE.version) Release.show();
   return true;
 }

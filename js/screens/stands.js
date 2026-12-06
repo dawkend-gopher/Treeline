@@ -108,7 +108,8 @@ Screens.stands = { label:'Stands',
           <div class="row" style="margin-top:12px">${st.lat&&st.lon&&!ON_CLAUDE?`<button data-onmap="${st.id}">${ic('map',18)} On map</button>`:''}${st.lat&&st.lon?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(st.lat+','+st.lon)}" target="_blank" rel="noopener" style="text-decoration:none"><button>${ic('map',18)} Map</button></a><button data-fcst="${st.id}">${ic('sun',18)} Forecast here</button>`:''}<button data-edits="${st.id}" aria-label="Edit stand">${ic('edit',18)}</button></div></div>`; }).join('')
       :`<div class="card"><h2>Add your first stand</h2><p class="small muted">Save each stand with the winds it hunts well in. Forecast will then tell you which one fits the day's wind.</p><button class="pri" data-addstand>${ic('plus',18)} Add stand</button></div>`}</div>
       <button class="brass" style="margin-top:4px" data-addstand>${ic('plus',18)} Add stand</button>
-      <div style="margin-top:14px">${Foods.listHTML()}</div>`;
+      <div style="margin-top:14px">${Foods.listHTML()}</div>
+      ${S.stands.some(x=>x.lat)||(S.foods||[]).some(x=>x.lat)?`<button class="ghost" data-share style="margin-top:4px;width:100%">${ic('chat',18)} Share places with a buddy</button>`:''}`;
   },
   // New pin from the map: a stand or a food source?
   addAt(lat,lon){ const box=openSheet(`<div class="hd"><h2>What's here?</h2><button class="ghost" data-x>Close</button></div>
@@ -134,6 +135,7 @@ Screens.stands = { label:'Stands',
   bind(){
     $$('[data-fedit]').forEach(b=>b.onclick=()=>Foods.edit(S.foods.find(x=>x.id===b.dataset.fedit),false));
     Cams.bind(document);
+    $$('[data-share]').forEach(b=>b.onclick=()=>Share.open());
     $$('[data-addstand]').forEach(b=>b.onclick=()=>this.edit({id:uid(),name:'',lat:'',lon:'',height:'',goodWinds:[],notes:''},true));
     $$('[data-edits]').forEach(b=>b.onclick=()=>this.edit(S.stands.find(x=>x.id===b.dataset.edits),false));
     $$('[data-fcst]').forEach(b=>b.onclick=()=>this.forecastHere(b.dataset.fcst));

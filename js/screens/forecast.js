@@ -19,37 +19,43 @@ Screens.forecast = { label:'Forecast',
   week(){
     const key=[S.species,S.deerTarget,S.rutDate,S.moonW,S.calib,S.log.length,S.location.lat,S.location.lon,S.legalMin,Weather.status,midnight(0),JSON.stringify(S.manualWx),Math.floor(Date.now()/18e5)].join('|');
     if (UIx.weekKey===key && UIx.weekData) return UIx.weekData;
-    const days=[...Array(7)].map((_,i)=>{ const F=i===UIx.dayOff&&UIx.F?UIx.F:this.compute(i), w=F.overall;
+    // 14 days when the forecast has them; days 8-14 are low confidence and never "best day".
+    const nDays=Weather.range(midnight(7),midnight(8)).some(x=>x.src==='live')?14:7;
+    const days=[...Array(nDays)].map((_,i)=>{ const F=i===UIx.dayOff&&UIx.F?UIx.F:this.compute(i), w=F.overall;
       let good=[], watch=[];
       if (w){ const hr=F.hours[w.h+1]||F.hours[w.h];
         const GOOD={solunar:'solunar peak',pressure:'pressure',wind:'calm wind',temp:'cool weather',rut:'rut timing',season:'season timing',hpress:'light hunting pressure'}, BAD={solunar:'weak solunar',pressure:'pressure',wind:'wind',temp:'heat',rain:'rain',hpress:'hunting pressure'};
         good=hr.parts.filter(p=>GOOD[p.k]&&p.v>=.75).sort((a,b)=>b.w*b.v-a.w*a.v).map(p=>GOOD[p.k]);
         watch=hr.parts.filter(p=>BAD[p.k]&&p.v<.35&&p.w>=.1).map(p=>BAD[p.k]); }
       return {i, d0:F.day.d0, day:F.day, best:w, am:F.am, pm:F.pm, good, watch}; });
-    const ranked=[...days].filter(d=>d.best).sort((a,b)=>b.best.s-a.best.s);
+    const ranked=[...days].filter(d=>d.best&&d.i<7).sort((a,b)=>b.best.s-a.best.s);
     UIx.weekKey=key; UIx.weekData={days, top:ranked[0]?ranked[0].i:-1, ranks:Object.fromEntries(ranked.map((d,n)=>[d.i,n+1]))};
     return UIx.weekData; },
   weekCard(){
     const W=this.week(), st=Weather.status, sit=w=>w?`${fmtT(w.start)} (<b>${Math.round(w.s)}</b>)`:'';
-    const rows=W.days.map(d=>{ const s=d.best?Math.round(d.best.s):0, top=d.i===W.top, label=d.i===0?'Today':d.i===1?'Tomorrow':new Date(d.d0).toLocaleDateString([], {weekday:'long'});
+    const row=d=>{ const s=d.best?Math.round(d.best.s):0, top=d.i===W.top, label=d.i===0?'Today':d.i===1?'Tomorrow':new Date(d.d0).toLocaleDateString([], {weekday:'long'}), lowc=d.i>=7?' <span class="badge lowc">low confidence</span>':'';
       return `<button class="weekrow ${d.i===UIx.dayOff?'cur':''} ${top?'best':''}" data-day="${d.i}" aria-label="${label}, best hunt score ${s}">
         <svg viewBox="-12 -12 24 24" width="26" height="26" aria-hidden="true">${Draw.moon(d.day.moon.fraction,d.day.moon.phase,10)}</svg>
-        <span class="wk-l"><span><b>${label}</b>${top?' <span class="badge" style="background:var(--brassbg);color:var(--ink);display:inline-block">Best day</span>':''}</span>
+        <span class="wk-l"><span><b>${label}</b>${lowc}${top?' <span class="badge" style="background:var(--brassbg);color:var(--ink);display:inline-block">Best day</span>':''}</span>
           <span class="tiny muted">${(()=>{ const H=Weather.range(d.d0,d.d0+DAY); if (!H.length||H[0].src!=='live') return ''; const hi=Math.max(...H.map(x=>x.temp)), lo=Math.min(...H.map(x=>x.temp)), pr=Math.max(...H.map(x=>x.prob||0)), dw=H.filter(x=>{ const h=new Date(x.t).getHours(); return h>=6&&h<=18; }), dm=dw.length?compass((Math.atan2(dw.reduce((a,x)=>a+Math.sin(x.dir*DEG),0),dw.reduce((a,x)=>a+Math.cos(x.dir*DEG),0))/DEG+360)%360):'';   // average daytime wind direction
             const sk=WX.sky(Math.max(...H.filter(x=>{ const h=new Date(x.t).getHours(); return h>=7&&h<=18; }).map(x=>x.code??0)),null,false);
             return `<span class="wkwx">${WX.icon(sk.k,18)} <b>${Math.round(hi)}°</b>/${Math.round(lo)}° · ${dm} wind${pr>=30?` · <span style="color:#3a7bbf">${pr}% rain</span>`:''}</span>`; })()}</span>
           <span class="tiny muted">${new Date(d.d0).toLocaleDateString([], {month:'short',day:'numeric'})} ${d.am||d.pm?` · best sits ${[sit(d.am),sit(d.pm)].filter(Boolean).join(', ')}`:''}</span>
           ${(()=>{ const w=d.pm&&(!d.am||d.pm.s>=d.am.s)?d.pm:d.am; const p=w&&Planner.pick(w.start+HOUR); return p?`<span class="tiny">${ic('tree',13)} ${p.best?`Sit <b>${esc(p.best.st.name)}</b> (${p.lab} wind)`:`No stand fits ${p.lab} wind`}</span>`:''; })()}
           ${d.good.length||d.watch.length?`<span class="tiny">${d.good.length?`<span style="color:var(--green2)">Good ${esc(d.good.slice(0,3).join(', '))}</span>`:''}${d.good.length&&d.watch.length?' · ':''}${d.watch.length?`<span style="color:var(--ox)">Watch ${esc(d.watch.join(', '))}</span>`:''}</span>`:''}</span>
-        <span class="wk-s"><span class="wk-bar"><i style="width:${s}%;background:${top?'var(--brassbg)':'var(--green2)'}"></i></span><b>${d.best?s:'—'}</b></span></button>`; }).join('');
+        <span class="wk-s"><span class="wk-bar"><i style="width:${s}%;background:${top?'var(--brassbg)':d.i>=7?'var(--mute)':'var(--green2)'}"></i></span><b>${d.best?s:'—'}</b></span></button>`; };
+    const rows=W.days.slice(0,7).map(row).join(''), later=W.days.slice(7);
     const note = st==='live'||st==='cached' ? 'Weather forecasts get less certain after about 3 days, so re-check later in the week.' : 'Live weather isn\'t loaded, so days are ranked on sun, moon and solunar only, using the conditions you entered.';
     return `<div class="card" id="weekcard"><div class="hd"><h3>${ic('target')} This week</h3><span class="tiny muted">best 2-hour sit each day ${q('score')}</span></div>
-      <div class="weeklist">${rows}</div><div class="tiny muted" style="margin-top:8px">Tap a day to plan it. ${esc(note)}</div></div>`; },
+      <div class="weeklist">${rows}</div>
+      ${later.length?`<details ${UIx.dayOff>=7?'open':''} style="margin-top:8px"><summary class="small"><b>Next week (days 8–14)</b> <span class="tiny muted">rough outlook</span></summary>
+        <p class="tiny muted" style="margin:6px 0">Forecasts this far out often change a lot. Use these to spot a possible cold front or a rainy stretch, then check back.</p><div class="weeklist">${later.map(row).join('')}</div></details>`:''}
+      <div class="tiny muted" style="margin-top:8px">Tap a day to plan it. ${esc(note)}</div></div>`; },
   render(){
     const F=this.compute(); UIx.F=F; const {sp,day,hours,best}=F;
     if (UIx.hour==null) UIx.hour = UIx.dayOff===0 ? new Date().getHours() : (best?best.h:6);
     const sel=hours[UIx.hour], st=Weather.status;
-    const WK=this.week(); const days=[...Array(7)].map((_,i)=>{ const d=new Date(midnight(i)); return `<button class="${i===UIx.dayOff?'on':''}" data-day="${i}">${i===WK.top?'★ ':''}${i===0?'Today':d.toLocaleDateString([], {weekday:'short', day:'numeric'})}</button>`; }).join('');
+    const WK=this.week(); const days=[...Array(Math.max(7,UIx.dayOff+1))].map((_,i)=>{ if (i>=7&&i!==UIx.dayOff) return ''; const d=new Date(midnight(i)); return `<button class="${i===UIx.dayOff?'on':''}" data-day="${i}">${i===WK.top?'★ ':''}${i===0?'Today':d.toLocaleDateString([], {weekday:'short', day:'numeric'})}</button>`; }).join('');
     const settle = best ? Math.max(best.start-30*6e4, day.legalStart||best.start) : null;
     const rating=['Poor','Fair','Good','Excellent'][day.rating-1];
     const wxNote = st==='live' ? `Forecast updated ${WX.ago(Weather.updated)}.` : st==='cached' ? 'Offline: showing the last forecast saved on this phone.' : st==='loading' ? 'Loading forecast…' : 'Live weather can\'t load here, so the score uses the conditions you enter at the bottom.';
@@ -58,6 +64,7 @@ Screens.forecast = { label:'Forecast',
       <div class="chips" style="margin-top:10px">${days}</div>
       <div class="verdict" id="verdict"><div>
         <h1>${best?(F.passed?'Today\'s best is over':VERDICT(best.s)):'No legal window'}</h1>
+        ${UIx.dayOff>=7?`<div class="small" style="margin:4px 0 8px;opacity:.85">${ic('warn',16)} Rough outlook: forecasts ${UIx.dayOff+1} days out often change. Check back closer to the day.</div>`:''}
         ${best?`<div class="sub"><span>${ic('clock',18)} Be settled by <b>${fmtT(settle)}</b></span><span>${ic('target',18)} Best ${fmtT(best.start)}–${fmtT(best.end)}</span>${standPick(best.start+HOUR)}</div>${WX.sitLine(best.start,best.end)?`<div class="small sitline">${esc(WX.sitLine(best.start,best.end))}</div>`:''}`:''}
         <div class="row" style="margin-top:14px"><a href="#stand" style="text-decoration:none"><button class="on">${ic('scope',18)} In the stand</button></a></div>
         ${F.passed?`<div class="small muted" style="margin-top:6px">Tap tomorrow above to plan the next hunt.</div>`:''}

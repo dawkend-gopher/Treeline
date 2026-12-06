@@ -25,6 +25,12 @@
 const RELEASE = {
   version: '1.14',
   notes: [
+    'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
+    'Meat care: the Forecast tells you if it\'s cold enough to hang a deer or whether it needs a cooler today, based on health-department and extension guidance. The harvest log now tracks where the meat is and how many pounds you got.',
+    'Thermals: on light-wind days, Treeline shows how air sliding down or up the slope at each stand can carry your scent, as a dashed blue cone on the map.',
+    'Food sources: mark oaks, plots and fields on the Stands map and update how they\'re producing. Your journal learns which ones bring deer.',
+    'Trail cameras: add camera photos to a stand. Treeline reads when each was taken and shows what time of day deer pass by.',
+    'Also new: a 14-day outlook, a Large text option, Custom BDC reticles (type your scope\'s marks), sharing places with a buddy by link, and a refreshed first-time setup.',
     'Maps: USGS aerial is now the default, and the Topo and Street maps were replaced by USGS topo (free government maps you can also save offline). The sharper Esri satellite map is still there.',
     'Normal temperatures for the hunt score now come from NOAA\'s official 1991–2020 climate normals, built into the app, so they work offline too.',
     'Fonts and the map engine are now stored in the app, so it loads faster and sends less to outside servers.',

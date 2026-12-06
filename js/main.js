@@ -39,7 +39,7 @@ if (booted){
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); UIx.installEvt=e; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE) Backup.persist().then(v=>{ UIx.persist=v; if (location.hash==='#setup') go(); });
 if (!ON_CLAUDE && 'serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
-Weather.load().then(()=>{ if (!$('.sheet') && !Store.locked) go(); });
+Weather.load().then(()=>{ if (!$('.sheet') && !Store.locked) go(); Thermals.fillAll().then(n=>{ if (n && location.hash.replace('#','')==='stands' && !$('.sheet')) go(); }); });
 Normals.load().then(()=>{ UIx.weekKey=null; if (location.hash.replace('#','')in{'':1,forecast:1} && !$('.sheet') && !Store.locked) go(); });
 Store.connect(remote=>{
   if (remote && remote.rifles && remote.rifles.length && (remote.updated||0) >= (S.updated||0)){

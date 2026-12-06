@@ -51,10 +51,10 @@ Screens.journal = { label:'Journal',
 
   render(){
     const all=[...S.log].sort((a,b)=>b.t-a.t), L=UIx.jFilter==='harvest'?all.filter(e=>e.harvest):all;
-    const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length;
+    const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length, meatLb=all.reduce((a,e)=>a+(e.harvest&&+(e.h||{}).meatLb||0),0);
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
       ${(S.shots||[]).length?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px">${ic('target',18)} Shots and recovery (${S.shots.length})</button></a>`:''}
-      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>${meatLb?`<p class="small" style="margin:-4px 0 10px">${ic('drop',14)} <b>${Math.round(meatLb)} lb</b> of venison logged this season.</p>`:''}
       ${this.patterns() || `<p class="small muted">${all.length<3?'Log three sits and Treeline starts showing which winds, stands and conditions produce for you.':'Patterns show up once your sits differ in wind, stand, barometer or time of day.'}</p>`}
       ${all.length?`<div class="row between" style="margin:6px 0 10px"><div class="seg"><button class="${UIx.jFilter!=='harvest'?'on':''}" data-jf="all">All sits</button><button class="${UIx.jFilter==='harvest'?'on':''}" data-jf="harvest">Harvests</button></div><button class="ghost" data-csv>${ic('down',18)} Spreadsheet</button></div>`:''}
       ${L.map(e=>this.card(e)).join('') || (all.length?'<p class="small muted">No harvests logged yet.</p>':'')}</div>`;
@@ -63,6 +63,8 @@ Screens.journal = { label:'Journal',
     return `<div class="card"><div class="hd"><div><h3>${new Date(e.t).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})} · ${fmtT(e.t)}</h3><div class="small muted">${esc(e.standName||S.location.name)}${e.hours?` · ${e.hours} h`:''}</div></div>${e.harvest?'<span class="badge">Harvest</span>':''}</div>
       <div class="small" style="margin-top:6px"><b>${n}</b> seen${split} · score ${e.score} · ${e.dir?`${Math.round(e.wind)} mph ${e.dir} · `:''}${e.temp!=null?Math.round(e.temp)+'°F · ':''}${esc(e.moon||'')}</div>
       ${e.harvest&&(h.sex||h.points||h.weight||h.dist)?`<div class="small" style="margin-top:4px">${[h.sex,h.points?`${h.points} points`:'',h.weight?`${h.weight} lb`:'',h.dist?`shot at ${h.dist} yd`:'',h.gun].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${e.harvest&&(h.meat||h.meatLb||h.processor)?`<div class="small" style="margin-top:4px">${ic('drop',14)} ${[h.meat,h.meatLb?`${h.meatLb} lb of meat`:'',h.processor].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${e.harvest&&Date.now()-e.t<3*DAY&&!['In the freezer','At the processor'].includes(h.meat)?Meat.card(e.t,'Meat care for this deer'):''}
       ${(e.photos||[]).length?`<div class="thumbs">${e.photos.map(id=>`<img data-photo="${id}" alt="Photo from this sit" data-big="${id}">`).join('')}</div>`:''}
       ${e.notes?`<p class="small muted" style="margin:6px 0 0">${esc(e.notes)}</p>`:''}
       <div class="row" style="margin-top:8px"><button class="ghost" data-elog="${e.id}">${ic('edit',18)} Edit</button><button class="ghost" data-dlog="${e.id}">Delete</button></div></div>`; },
@@ -83,7 +85,11 @@ Screens.journal = { label:'Journal',
       <div id="lg_hv" ${e.harvest?'':'hidden'}><div class="f2">
         <div><label for="lg_sx">Buck or doe</label><select id="lg_sx">${['','Buck','Doe','Other'].map(x=>`<option ${e.h.sex===x?'selected':''}>${x}</option>`).join('')}</select></div>
         ${num('lg_pt','Points',e.h.points)}${num('lg_w','Weight (lb)',e.h.weight)}${num('lg_ds','Shot distance (yd)',e.h.dist)}</div>
-        <label for="lg_g">Rifle and load</label><input id="lg_g" value="${esc(gun)}"></div>
+        <label for="lg_g">Rifle and load</label><input id="lg_g" value="${esc(gun)}">
+        <h3 style="font-size:16px;margin:14px 0 4px">${ic('drop',16)} Meat</h3>
+        <div class="f2"><div><label for="lg_ms">Where it is now</label><select id="lg_ms">${['','Hanging','In a cooler','At the processor','Processing it myself','In the freezer'].map(x=>`<option ${e.h.meat===x?'selected':''}>${x}</option>`).join('')}</select></div>
+          ${num('lg_ml','Meat (lb)',e.h.meatLb)}</div>
+        <label for="lg_pr">Processor (optional)</label><input id="lg_pr" value="${esc(e.h.processor||'')}" placeholder="Name and phone"></div>
       <label>Photos</label><div class="thumbs" id="lg_ph">${e.photos.map(id=>`<span class="thumbw"><img data-photo="${id}" alt="Photo"><button type="button" class="thumbx" data-rmph="${id}" aria-label="Remove photo">×</button></span>`).join('')}</div>
       <label class="filebtn">${ic('camera',18)} Add photos<input type="file" accept="image/*" multiple id="lg_f" hidden></label>
       <label for="lg_no">Notes</label><textarea id="lg_no" placeholder="Two does came in from the creek at 6:50">${esc(e.notes||'')}</textarea>
@@ -103,7 +109,7 @@ Screens.journal = { label:'Journal',
       const rec={...e, t, standId:sid||null, standName:st?st.name:S.location.name, hours:+v('lg_h')||'', bucks:+v('lg_b')||0, does:+v('lg_d')||0, other:+v('lg_o')||0,
         harvest:box.querySelector('#lg_k').checked, notes:v('lg_no'), photos:e.photos};
       rec.seen=rec.bucks+rec.does+rec.other;
-      rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g')}:{};
+      rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g'), meat:v('lg_ms'), meatLb:+v('lg_ml')||'', processor:v('lg_pr')}:{};
       // Conditions are re-read only if the time or stand changed (so edits don't overwrite them with today's forecast).
       if (isNew || old.t!==t || (old.standId||'')!==(sid||'')) Object.assign(rec, this.snapshot(t,sid));
       if (isNew) rec.id=uid();

@@ -115,7 +115,11 @@ const MapKit = {
     if (w.dir!=null && !UIx.measure){ const down=(w.dir+180)%360, R=CONFIG.scentConeMeters, half=this.coneHalf(w.wind);
       for (const st of S.stands){ if (!st.lat||!st.lon) continue; const isSel=st.id===UIx.selStand, cone=[[st.lat,st.lon]];
         for (let a=-half;a<=half;a+=half/4) cone.push(Geo.dest(st.lat,st.lon,down+a,R));
-        L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:isSel||!UIx.selStand?.3:.12,interactive:false}).addTo(g); }
+        L.polygon(cone,{color:'#e08a74',weight:1,fillColor:'#c0492f',fillOpacity:isSel||!UIx.selStand?.3:.12,interactive:false}).addTo(g);
+        // Thermal drift: a dashed blue cone along the slope when the wind is light enough for it to matter.
+        const tt=Screens.stands.windTime(), td=Thermals.dir(st,tt), ts=Thermals.strength(st,w.wind);
+        if (td!=null && ts>0){ const tc=[[st.lat,st.lon]], Rt=R*(.35+.2*ts); for (let a=-30;a<=30;a+=10) tc.push(Geo.dest(st.lat,st.lon,td+a,Rt));
+          L.polygon(tc,{color:'#3a7bbf',weight:2,dashArray:'5 5',fill:true,fillColor:'#3a7bbf',fillOpacity:.12,interactive:false}).addTo(g); } }
       const st=S.stands.find(x=>x.id===UIx.selStand&&x.lat);
       if (st){ const s0=Geo.dest(st.lat,st.lon,w.dir,R*.9), s1=Geo.dest(st.lat,st.lon,w.dir,R*.18);
         L.polyline([s0,s1],{color:'#f4efe3',weight:5,interactive:false}).addTo(g);

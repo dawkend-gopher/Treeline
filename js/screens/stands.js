@@ -80,6 +80,7 @@ Screens.stands = { label:'Stands',
     if (st && !UIx.measure){ const w=Weather.at(this.windTime()), later=(+UIx.windH||0)>0, good=w.dir!=null&&(st.goodWinds||[]).includes(compass(w.dir));
       h+=`<div class="card"><div class="hd"><div><h2>${esc(st.name)}</h2><div class="small muted">${st.height?st.height+' ft up · ':''}good winds ${(st.goodWinds||[]).join(', ')||'not set'}</div></div>${w.dir!=null?`<span class="badge" style="${good?'':'background:var(--ox);color:#fff'}">${good?(later?'Good wind then':'Good wind now'):(later?'Wrong wind then':'Wrong wind now')}</span>`:''}</div>
         ${w.dir!=null?`<p class="small" style="margin:8px 0 0">${later?'Forecast for '+esc(this.windLabel().split(':')[0])+': w':'W'}ind ${Math.round(w.wind)} mph from ${compass(w.dir)}. The red cone shows where your scent will drift${w.wind<4?'. Light wind swirls, so it could go anywhere in the wide cone':''}.</p>`:''}
+        ${(()=>{ const n=Thermals.note(this.windTime(),st); return n?`<p class="small" style="margin:6px 0 0"><span style="color:#3a7bbf">◆</span> ${esc(n)}${Thermals.dir(st,this.windTime())!=null&&Thermals.strength(st,w.wind)>0?' The dashed blue cone shows that pull.':''}</p>`:st.lat&&!st.terrain?'<p class="tiny muted" style="margin:6px 0 0">Thermals: slope not checked yet (needs a signal once).</p>':''; })()}
         <div class="row" style="margin-top:10px"><button data-fcst="${st.id}">${ic('sun',18)} Forecast here</button><button data-edits="${st.id}">${ic('edit',18)} Edit</button></div></div>`; }
     if (!h && !S.stands.length) h=`<div class="card small">Press and hold on the map, or line up the crosshair and tap <b>Add stand at crosshair</b>.</div>`;
     el.innerHTML=h; this.bindPanel(); },
@@ -117,7 +118,7 @@ Screens.stands = { label:'Stands',
       if (e.target.closest('[data-ss]')){ st.name=box.querySelector('#st_n').value||'Stand'; const m=box.querySelector('#st_c').value.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
         if (m && Math.abs(+m[1])<=90 && Math.abs(+m[2])<=180){ st.lat=+m[1]; st.lon=+m[2]; }
         st.height=+box.querySelector('#st_h').value||''; st.notes=box.querySelector('#st_no').value; st.goodWinds=DIRS.filter(d=>gw.has(d));
-        if (isNew) S.stands.push(st); UIx.selStand=st.id; Store.save(); box.remove(); go(); }
+        if (isNew) S.stands.push(st); UIx.selStand=st.id; Store.save(); box.remove(); go(); Thermals.terrain(st).then(t=>{ if (t && location.hash.replace('#','')==='stands' && !$('.sheet')) this.panel(); }); }
       const d=e.target.closest('[data-sd]'); if (d){ if (!d.dataset.sure){ d.dataset.sure=1; d.textContent='Tap again to delete'; return; } S.stands=S.stands.filter(x=>x.id!==st.id); Store.save(); box.remove(); go(); } });
   },
   bind(){

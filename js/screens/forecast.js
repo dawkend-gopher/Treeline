@@ -71,6 +71,7 @@ Screens.forecast = { label:'Forecast',
         <p class="small" style="margin:6px 0 12px">Your rifles, stands and journal are saved only on this phone. ${Backup.daysSince()==null?'You haven\'t saved a backup yet.':`Your last backup was ${Backup.daysSince()} days ago.`} One tap saves a copy to Downloads.</p>
         <div class="row"><button class="brass" data-bk>Download backup</button><button class="ghost" data-bksnooze>Remind me in 3 days</button></div></div>`:''}
       ${SeasonGuide.card()}
+      ${S.species==='deer'?Meat.card(UIx.dayOff?(Astro.day(midnight(UIx.dayOff),S.location.lat,S.location.lon,S.legalMin,CONFIG.solunar).sunset||midnight(UIx.dayOff)+17*HOUR):Date.now(),UIx.dayOff?'Meat care for an evening deer that day':'Meat care if you shoot today'):''}
       ${this.weekCard()}
       <div class="card" id="stripcard"><div class="hd"><h3>${ic('clock')} Hour by hour</h3><div class="seg"><button class="${UIx.stripMode!=='wx'?'on':''}" data-sm="score">Score</button><button class="${UIx.stripMode==='wx'?'on':''}" data-sm="wx">Weather</button></div></div>
         ${UIx.stripMode==='wx'?WX.hourCells(hours):`<div class="fig"><svg id="strip" role="img" aria-label="Hunt score for each hour"></svg></div>`}

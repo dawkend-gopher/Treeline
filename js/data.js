@@ -39,6 +39,7 @@ const usesG7 = l => S.useG7!==false && +l.bc7>0;
 const Lp = (r,l) => { const g7=usesG7(l), bc=(g7?+l.bc7:+l.bc)*(+l.bcScale||1); return {...l, mv:effMV(r,l).v, bc, ...(g7?{model:'G7'}:{})}; };
 /* Reticle holdover: which hash mark to put on the target. */
 const reticleOf = r => { const t=CONFIG.reticles.find(x=>x.name===r.reticle) || CONFIG.reticles[0];
+  if (t.fromScope) return r.scopeRet?{...r.scopeRet, fromScope:true}:{name:t.name};
   if (!t.custom) return t;
   // Custom BDC: build the marks from the rifle's own entries.
   const marks=String(r.bdcMarks||'').split(/[,\s]+/).map(Number).filter(x=>x>0).sort((a,b)=>a-b).slice(0,12), unit=r.bdcUnit==='MIL'?'MIL':'MOA';
@@ -60,7 +61,7 @@ function bdcText(m,short){ const t=m.t, u=m.units, B=t.bdc, N=short?t.bdcShort:t
   return short?`${N[j-1]}–${N[j]}`:`Between the ${N[j-1]} and ${N[j]} (${v}), ${f<.4?'closer to the '+N[j-1]:f>.6?'closer to the '+N[j]:'about halfway'}`; }
 // Windage on a reticle with side posts: marks every step until the post.
 function windText(m){ if (!m) return ''; const n=Math.abs(m.marks), dir=m.units>0?'right':'left';
-  if (m.t.custom) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}`;
+  if (m.t.custom || (m.t.bdc && !m.t.windPost)) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}`;
   if (m.t.windPost && Math.abs(m.units)>=m.t.windPost) return `wind: hold ${r1(Math.abs(m.units))} ${m.unit} ${dir}, at or past the thick post`;
   return `wind: hold ${r1(n)} marks ${dir} (${r1(Math.abs(m.units))} ${m.unit})`; }
 function marksText(m,dirWord){ if (!m) return ''; if (m.bdc) return bdcText(m); const n=Math.abs(m.marks), ord=k=>k+((k%100>=11&&k%100<=13)?'th':({1:'st',2:'nd',3:'rd'}[k%10]||'th'));
@@ -124,7 +125,9 @@ const AmmoDB = {
   key(c){ return String(c||'').toLowerCase().replace(/winchester/g,'win').replace(/remington/g,'rem').replace(/magnum/g,'mag').replace(/creedmoor/g,'cm')
     .replace(/springfield|sprg|spfld/g,'').replace(/[^a-z0-9]/g,''); },
   fits(entryCal,rifleCal){ const a=this.key(entryCal), r=this.key(rifleCal); return !!r && (a===r || a.startsWith(r) || r.startsWith(a)); },
-  label(e){ return `${e.b} ${e.l} ${e.gr} gr ${e.bu}`; },
+  // Subsonic: leaves the muzzle below the speed of sound (about 1,125 fps at 59°F).
+  sub(e){ return +e.mv>0 && +e.mv<1125; },
+  label(e){ return `${e.b} ${e.l} ${e.gr} gr ${e.bu}${this.sub(e)?' (subsonic)':''}`; },
   notes(e){ return `From ${e.b}'s published specs${e.p?` (part ${e.p})`:''}.${e.g7?` G7 BC ${e.g7}.`:''}${e.bl?` Bullet length ${e.bl}".`:''}${e.mx?` Minimum expansion ${e.mx} fps.`:''} Source: ${e.xs||e.s}`; }
 };
 function ammoPicker(rifleCal, onPick){
@@ -132,23 +135,57 @@ function ammoPicker(rifleCal, onPick){
     <input id="ap_q" type="search" placeholder="Search: hornady 150, fusion, eld-x" autocomplete="off" style="margin-top:6px">
     <div class="row" style="margin:10px 0" id="ap_opts"></div><div id="ap_list" class="small muted">Loading the list…</div>
     <p class="tiny muted" style="margin-top:12px">Numbers come from each maker's published specs. Your rifle may shoot a little slower than the box says, so true your velocity on the Range card for best results.</p>`);
-  let only=true;
+  let only=true, subOnly=false;
   const draw=()=>{ const list=AmmoDB.list, el=box.querySelector('#ap_list'); if (!list) return;
     const fitting=list.filter(e=>AmmoDB.fits(e.c,rifleCal)), useOnly=only && fitting.length>0;
-    box.querySelector('#ap_opts').innerHTML = fitting.length ? `<button class="${useOnly?'on':''}" data-only>${useOnly?'Showing':'Show only'} ${esc(rifleCal)}</button>${useOnly?'<button class="ghost" data-all>Show all calibers</button>':''}`
-      : `<span class="tiny muted">${rifleCal?`Nothing listed for "${esc(rifleCal)}" yet. Showing all calibers.`:'Showing all calibers.'}</span>`;
+    box.querySelector('#ap_opts').innerHTML = (fitting.length ? `<button class="${useOnly?'on':''}" data-only>${useOnly?'Showing':'Show only'} ${esc(rifleCal)}</button>${useOnly?'<button class="ghost" data-all>Show all calibers</button>':''}`
+      : `<span class="tiny muted">${rifleCal?`Nothing listed for "${esc(rifleCal)}" yet. Showing all calibers.`:'Showing all calibers.'}</span>`)+`<button class="${subOnly?'on':'ghost'}" data-subonly>Subsonic only</button>`;
     const words=box.querySelector('#ap_q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    const hits=(useOnly?fitting:list).filter(e=>{ const h=`${e.b} ${e.l} ${e.c} ${e.gr} ${e.gr}gr ${e.bu} ${e.p||''}`.toLowerCase(); return words.every(w=>h.includes(w)); })
+    const hits=(useOnly?fitting:list).filter(e=>(!subOnly||AmmoDB.sub(e))&&(()=>{ const h=`${e.b} ${e.l} ${e.c} ${e.gr} ${e.gr}gr ${e.bu} ${e.p||''}${AmmoDB.sub(e)?' subsonic sub':''}`.toLowerCase(); return words.every(w=>h.includes(w)); })())
       .sort((a,b)=>a.c.localeCompare(b.c)||a.b.localeCompare(b.b)||a.gr-b.gr);
     el.className='';
     el.innerHTML = hits.length ? hits.slice(0,80).map(e=>`<button class="ammo-row" data-aid="${esc(e.id)}" style="width:100%;justify-content:space-between;text-align:left;margin-bottom:8px;padding:10px 14px;min-height:56px">
-        <span><b>${esc(e.b)} ${esc(e.l)}</b><br><span class="small muted">${esc(e.c)} · ${e.gr} gr ${esc(e.bu)}</span></span>
+        <span><b>${esc(e.b)} ${esc(e.l)}</b>${AmmoDB.sub(e)?' <span class="badge subb">Subsonic</span>':''}<br><span class="small muted">${esc(e.c)} · ${e.gr} gr ${esc(e.bu)}</span></span>
         <span class="small" style="text-align:right;white-space:nowrap">${e.mv} fps<br><span class="muted">BC ${e.bc}</span></span></button>`).join('') + (hits.length>80?`<p class="tiny muted">Showing 80 of ${hits.length}. Type more to narrow it down.</p>`:'')
       : `<p class="small muted">No matches. Try fewer words, or close this and type the numbers from your box.</p>`; };
   box.addEventListener('input',e=>{ if (e.target.id==='ap_q') draw(); });
-  box.addEventListener('click',e=>{ if (e.target.closest('[data-only]')){ only=true; draw(); } if (e.target.closest('[data-all]')){ only=false; draw(); }
+  box.addEventListener('click',e=>{ if (e.target.closest('[data-only]')){ only=true; draw(); } if (e.target.closest('[data-all]')){ only=false; draw(); } if (e.target.closest('[data-subonly]')){ subOnly=!subOnly; draw(); }
     const r=e.target.closest('[data-aid]'); if (r){ const ent=AmmoDB.list.find(x=>x.id===r.dataset.aid); box.remove(); onPick(ent); } });
   AmmoDB.load().then(draw).catch(()=>{ box.querySelector('#ap_list').textContent='The ammo list couldn\'t load. Check your signal, or type the numbers from your box.'; });
+}
+/* ---------- Scope list (scopes.json): reticle marks, click value and calibrated power from makers' manuals ---------- */
+const ScopeDB = {
+  list:null, loading:null,
+  load(){ if (this.list) return Promise.resolve(this.list); if (this.loading) return this.loading;
+    this.loading=fetch('scopes.json').then(r=>{ if (!r.ok) throw 0; return r.json(); }).then(j=>{ this.list=j; return j; }).catch(e=>{ this.loading=null; throw e; }); return this.loading; },
+  label(e){ return `${e.b} ${e.line} ${e.m} · ${e.ret}`; },
+  // The reticle a rifle keeps (copied in, so it works offline and never changes under you).
+  reticle(e,top){ if (e.kind==='plex') return {name:this.label(e), sfp:e.fp==='SFP', scopeId:e.id, src:e.s, note:'Plain crosshair: no hold marks, so hold by inches or dial.'};
+    const t={name:this.label(e), unit:e.unit, step:e.step||e.windStep||(e.unit==='MIL'?.5:2), sfp:e.fp==='SFP', scopeId:e.id, post:e.post, derived:!!e.derived, src:e.s, note:e.note||''};
+    if (e.kind==='bdc'){ Object.assign(t,{bdc:e.marks, bdcNames:e.names, bdcShort:e.short, classes:[], calNote:e.note||`True at ${top||e.cal}x.`}); if (e.windPost) t.windPost=e.windPost; }
+    if (e.ret.startsWith('Dead-Hold')) t.classes=(CONFIG.reticles.find(x=>x.name==='Vortex Dead-Hold BDC (MOA)')||{}).classes||[];
+    return t; }
+};
+function scopePicker(onPick){
+  const box=openSheet(`<div class="hd"><h2>Pick your scope</h2><button class="ghost" data-x>Close</button></div>
+    <input id="sp_q" type="search" placeholder="Search: crossfire 4-12, vx-3hd, diamondback" autocomplete="off" style="margin-top:6px">
+    <div id="sp_list" class="small muted" style="margin-top:10px">Loading the list…</div>
+    <p class="tiny muted" style="margin-top:12px">Every scope here has its reticle numbers checked against the maker's manual or chart. Don't see yours? Pick "Custom BDC" as your reticle and type the marks from your manual, or tell the developer which scope to add.</p>`);
+  const draw=()=>{ const L=ScopeDB.list, el=box.querySelector('#sp_list'); if (!L) return;
+    const w=box.querySelector('#sp_q').value.toLowerCase().split(/\s+/).filter(Boolean);
+    const hits=L.filter(e=>w.every(x=>`${e.b} ${e.line} ${e.m} ${e.ret}`.toLowerCase().includes(x)));
+    let last=''; el.className='';
+    el.innerHTML=hits.length?hits.map(e=>{ const hd=`${e.b} ${e.line}`; const h=hd!==last?`<h3 style="font-size:16px;margin:14px 0 6px">${esc(hd)}</h3>`:''; last=hd;
+      return h+`<button class="ammo-row" data-sid="${e.id}" style="width:100%;justify-content:space-between;text-align:left;margin-bottom:8px;padding:10px 14px;min-height:56px">
+        <span><b>${esc(e.m)}</b><br><span class="small muted">${esc(e.ret)}${e.kind==='plex'?' · plain crosshair':''}</span></span>
+        <span class="small" style="text-align:right;white-space:nowrap">${e.click} ${e.cu}/click<br><span class="muted">${e.kind==='plex'?'no hold marks':e.cal?`marks true at ${e.cal}x`:'true at top power'}</span></span></button>`; }).join('')
+      :'<p class="small muted">No matches. Try fewer words.</p>'; };
+  box.addEventListener('input',e=>{ if (e.target.id==='sp_q') draw(); });
+  box.addEventListener('click',e=>{ const b=e.target.closest('[data-sid]'); if (!b) return; const ent=ScopeDB.list.find(x=>x.id===b.dataset.sid);
+    if (ent.askTop){ const L=box.querySelector('#sp_list'); L.innerHTML=`<h3 style="font-size:17px">${esc(ScopeDB.label(ent))}</h3><label for="sp_top">What's the highest power on your scope?</label><input id="sp_top" type="number" inputmode="numeric" placeholder="10 on a 3.5-10x"><button class="pri wide" data-sptop style="margin-top:12px">Use this scope</button>`;
+      L.querySelector('[data-sptop]').onclick=()=>{ const v=+L.querySelector('#sp_top').value; if (!(v>=2&&v<=40)){ toast('Enter your scope\'s top power'); return; } box.remove(); onPick(ent,v); }; return; }
+    box.remove(); onPick(ent,ent.cal); });
+  ScopeDB.load().then(draw).catch(()=>{ box.querySelector('#sp_list').textContent='The scope list couldn\'t load. Check your signal.'; });
 }
 // Fill an open load form from a picked entry
 function fillLoadForm(box,e){
@@ -227,7 +264,7 @@ const Feedback = {
     `Phone/browser: ${navigator.userAgent}`, `Screen: ${screen.width}x${screen.height}, ${matchMedia('(display-mode: standalone)').matches?'installed app':'in browser'}`,
     `Weather: ${Weather.status}, saving: ${Store.mode}`, `Counts: ${S.rifles.length} rifle(s), ${S.stands.length} stand(s), ${S.log.length} sit(s), ${(S.offlineAreas||[]).length} saved map area(s)`].join('\n'); },
   async send(kind, text){
-    const subject=`Treeline ${kind==='bug'?'problem':'idea'} (${RELEASE.version})`;
+    const subject=`Treeline ${kind==='bug'?'problem':kind==='test'?'field test':'idea'} (${RELEASE.version})`;
     const body=`${(text||'').trim()||(kind==='bug'?'What happened:\n\nWhat I expected:\n':'My idea:\n')}\n\n---\n${this.details()}`;
     if (CONFIG.feedbackEmail){ location.href=`mailto:${encodeURIComponent(CONFIG.feedbackEmail)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; return; }
     try{ if (navigator.share){ await navigator.share({title:subject, text:`${subject}\n\n${body}`}); return; } }catch(e){ if (e && e.name==='AbortError') return; }

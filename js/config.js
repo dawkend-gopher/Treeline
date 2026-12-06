@@ -23,8 +23,11 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.14',
+  version: '1.15',
   notes: [
+    'Testers: there\'s a new Field test checklist in Setup. Try each item on your phone, mark how it went, and tap Send my results. Thank you!',
+    'New scope list: Locker → Edit rifle → Pick my scope. Choose your Vortex, Leupold or Bushnell scope and Treeline fills in the reticle, click value and the power its marks are true at, then names the exact mark to hold on.',
+    'Subsonic ammo: more subsonic loads, including .308 Win from Federal and Barnes, plus .300 Blackout, .30-30 and .45-70, with a Subsonic only filter in the ammo list.',
     'Stand mode: tap Start my sit, then +Doe / +Buck as deer show up. End the sit and it goes straight into your journal. There\'s also a button to measure a shot angle with your phone.',
     'Meat care: the Forecast tells you if it\'s cold enough to hang a deer or whether it needs a cooler today, based on health-department and extension guidance. The harvest log now tracks where the meat is and how many pounds you got.',
     'Thermals: on light-wind days, Treeline shows how air sliding down or up the slope at each stand can carry your scent, as a dashed blue cone on the map.',
@@ -32,7 +35,6 @@ const RELEASE = {
     'Trail cameras: add camera photos to a stand. Treeline reads when each was taken and shows what time of day deer pass by.',
     'Also new: a 14-day outlook, a Large text option, Custom BDC reticles (type your scope\'s marks), sharing places with a buddy by link, and a refreshed first-time setup.',
     'Maps: USGS aerial is now the default, and the Topo and Street maps were replaced by USGS topo (free government maps you can also save offline). The sharper Esri satellite map is still there.',
-    'Normal temperatures for the hunt score now come from NOAA\'s official 1991–2020 climate normals, built into the app, so they work offline too.',
     'Fonts and the map engine are now stored in the app, so it loads faster and sends less to outside servers.',
     'New whitetail hunt score, built from GPS-collar research. Pick what you\'re after (does for meat, any deer, or a mature buck) and the score weighs time of day, your local rut, temperature compared with normal, and hunting pressure for that goal. Every factor shows how strong its evidence is.',
     'Set your area\'s breeding date in Setup (there\'s a link to the MDWFP map) and the Forecast shows a season plan for your rut phase, with tips for does or bucks.',
@@ -67,17 +69,17 @@ const CONFIG = {
   offlineMaxTiles: 2500,
   // Where tester feedback goes. Put your email between the quotes, e.g. 'you@example.com'.
   // Left empty, the Feedback button opens the phone's share menu so testers can text it to you.
-  feedbackEmail: '',
+  feedbackEmail: 'christophershutemaths@gmail.com',
   scentConeMeters: 250,
   // Reticles. unit + step = what one hash mark is worth. Add your own here.
   reticles: [
     {name:'Duplex (plain crosshair)'},
+    // Filled in from the scope list (scopes.json): Locker → Edit rifle → Pick my scope.
+    {name:'My scope (picked from the list)', fromScope:true},
     // Plain-crosshair hunting reticles under their own names. No hold marks: hold with inches or dial.
     {name:'Leupold Duplex'}, {name:'Vortex V-Plex'}, {name:'Bushnell Multi-X'}, {name:'Nikon / Burris Plex'},
     {name:'MOA hash marks, 1 MOA apart', unit:'MOA', step:1},
     {name:'MOA hash marks, 2 MOA apart', unit:'MOA', step:2},
-    {name:'MIL hash marks, 1 mil apart', unit:'MIL', step:1},
-    {name:'MIL hash marks, 0.5 mil apart', unit:'MIL', step:.5},
     // Any BDC reticle (Burris Ballistic Plex, Leupold Boone & Crockett, Nikon BDC, others): type the
     // mark values from your scope's own manual, since they change from model to model.
     {name:'Custom BDC (enter my scope\'s marks)', unit:'MOA', step:2, sfp:true, custom:true},
@@ -122,8 +124,8 @@ const CONFIG = {
     {k:'clickValue',label:'Value per click',type:'number',step:.025,tip:'clicks',help:'1/4 MOA = 0.25 · 1/8 MOA = 0.125 · 0.1 MIL = 0.1'},
     {k:'zeroYd',label:'Zero distance (yd)',type:'number',step:5,tip:'zero'},
     {k:'reticle',label:'Reticle',type:'select',get opts(){ return CONFIG.reticles.map(x=>x.name); },tip:'reticle'},
-    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
-    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc'},
+    {k:'bdcMarks',label:'BDC marks below center (from your manual)',type:'text',when:o=>/^Custom BDC/.test(o.reticle||''),tip:'custombdc',help:'Only for "Custom BDC". List each mark\'s value from center, top to bottom, separated by commas. Example: 1.5, 4.5, 7.5, 11'},
+    {k:'bdcUnit',label:'Those marks are in',type:'select',opts:['MOA','MIL'],tip:'custombdc',when:o=>/^Custom BDC/.test(o.reticle||'')},
     {k:'retMag',label:'Power the reticle marks are true at (x)',type:'number',step:1,tip:'retmag',help:'Usually your scope\'s highest power (for example 12 on a 4-12x). Leave blank if your reticle is in the first focal plane.'},
     {k:'barrelIn',label:'Barrel length (in)',type:'number',step:.5,tip:'barrel'},
     {k:'twist',label:'Barrel twist (e.g. 1:10)',type:'text',help:'Stamped on many barrels or listed by the maker. Add "left" for a left-hand twist.'},

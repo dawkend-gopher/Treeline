@@ -79,9 +79,14 @@ Screens.range = { label:'Range card',
   // marks only match their values at the calibrated power, so the drawing scales them at other powers.
   bdcSVG(r,t,yd,k){
     const f=t.sfp&&+r.retMag?(+r.retMag)/(+S.env.mag||+r.retMag):1, m=v=>v*Ballistics.inPerUnit(t.unit,yd)*k*f;   // MOA -> svg units
-    if (!t.windPost){ // custom BDC: thin crosshair with the user's marks; no side posts we don't know about
+    if (!t.windPost){ // thin crosshair with the marks; heavy posts only where the maker says they are
       let g=`<g stroke="#111" stroke-width=".5"><line x1="-60" x2="60" y1="0" y2="0"/><line y1="-60" y2="60" x1="0" x2="0"/>`;
-      t.bdc.forEach((v,i)=>{ const L=2.4+i*.4; g+=`<line x1="${-L}" x2="${L}" y1="${m(v)}" y2="${m(v)}"/>`; }); return g+'</g>'; }
+      const last=m(t.bdc[t.bdc.length-1]);
+      if (t.post==='duplex') g+=`<g stroke-width="2.6"><line y1="${last}" y2="60" x1="0" x2="0"/><line y1="${-last}" y2="-60" x1="0" x2="0"/><line x1="${last}" x2="60" y1="0" y2="0"/><line x1="${-last}" x2="-60" y1="0" y2="0"/></g>`;
+      else if (t.post==='bottom'){ g+=`<line y1="${last}" y2="60" x1="0" x2="0" stroke-width="2.6"/>`;
+        t.bdc.slice(0,-1).forEach((v,i)=>{ g+= t.bdcShort[i]==='dot'?`<circle cx="0" cy="${m(v)}" r="1" fill="#111" stroke="none"/>`:`<line x1="-2.4" x2="2.4" y1="${m(v)}" y2="${m(v)}"/>`; }); }
+      else t.bdc.forEach((v,i)=>{ const L=2.4+i*.4; g+=`<line x1="${-L}" x2="${L}" y1="${m(v)}" y2="${m(v)}"/>`; });
+      return g+'</g>'; }
     let g=`<g stroke="#111" stroke-width=".5" stroke-linecap="butt"><line x1="${-m(t.windPost)}" x2="${m(t.windPost)}" y1="0" y2="0"/><line y1="-50" y2="${m(t.bdc[t.bdc.length-1])}" x1="0" x2="0"/>`;
     g+=`<line x1="${-m(t.windPost)}" x2="-60" y1="0" y2="0" stroke-width="2.6"/><line x1="${m(t.windPost)}" x2="60" y1="0" y2="0" stroke-width="2.6"/><line y1="${m(t.bdc[t.bdc.length-1])}" y2="60" x1="0" x2="0" stroke-width="2.6"/>`;
     for (let w=t.step; w<t.windPost-.01; w+=t.step) g+=`<line x1="${m(w)}" x2="${m(w)}" y1="-1.3" y2="1.3"/><line x1="${-m(w)}" x2="${-m(w)}" y1="-1.3" y2="1.3"/>`;
@@ -101,10 +106,11 @@ Screens.range = { label:'Range card',
       <p class="small muted" style="margin:4px 0 8px">Which distance each mark matches with <b>${esc(l.name)}</b>, a ${r.zeroYd} yd zero and today's conditions.</p>
       <div class="tablewrap"><table><thead><tr><th>Mark</th><th>${t.unit}</th><th>Your yd</th>${C?`<th>Vortex ${C.id}</th>`:''}</tr></thead><tbody>
         <tr class="hl"><td>Crosshair</td><td>0</td><td>${r.zeroYd}</td>${C?`<td>${C.zero}</td>`:''}</tr>
-        ${t.bdc.map((v,i)=>`<tr><td>${esc(t.custom?t.bdcNames[i]:['1st hashmark','2nd hashmark','3rd hashmark','Top of post'][i]||t.bdcNames[i])}</td><td>${v}</td><td><b>${yds[i]?yds[i]:'beyond 1,200'}</b>${maxYd&&yds[i]&&yds[i]>maxYd?' <span class="tiny" style="color:var(--ox)">past your ethical range</span>':''}</td>${C?`<td>${C.yd[i]}</td>`:''}</tr>`).join('')}
+        ${t.bdc.map((v,i)=>`<tr><td>${esc(t.custom||t.fromScope?t.bdcNames[i].replace(/^./,c=>c.toUpperCase()):['1st hashmark','2nd hashmark','3rd hashmark','Top of post'][i]||t.bdcNames[i])}</td><td>${v}</td><td><b>${yds[i]?yds[i]:'beyond 1,200'}</b>${maxYd&&yds[i]&&yds[i]>maxYd?' <span class="tiny" style="color:var(--ox)">past your ethical range</span>':''}</td>${C?`<td>${C.yd[i]}</td>`:''}</tr>`).join('')}
       </tbody></table></div>
       ${C?`<p class="tiny muted" style="margin:6px 0 0">Vortex ${C.id} = Vortex's sample chart for ${esc(C.cal)}.</p>`:''}
       ${C&&+C.zero!==+r.zeroYd?`<div class="callout small" style="margin-top:8px">Vortex's class ${C.id} chart (${esc(C.cal)}) assumes a <b>${C.zero} yd zero</b>. You're zeroed at ${r.zeroYd} yd, so go by your yards, not theirs.</div>`:''}
+      ${t.fromScope&&t.note?`<p class="tiny muted" style="margin:8px 0 0">${esc(t.note)}</p>`:''}
       <div class="warn tiny" style="margin-top:10px">${r.retMag?`Turn your scope to <b>${esc(r.retMag)}x</b> before holding on a mark. `:`Set the power your marks are true at (Locker → Edit rifle). `}${esc(t.calNote)} Confirm each mark on paper before you hunt.</div>
       ${(t.classes||[]).length?`<details style="margin-top:8px"><summary class="small"><b>Vortex's sample chart for every class</b></summary>
         <div class="tablewrap" style="margin-top:6px"><table><thead><tr><th>Class</th><th>Zero</th>${t.bdcShort.map(s=>`<th>${s}</th>`).join('')}</tr></thead><tbody>

@@ -1,5 +1,14 @@
 /* ===== Rifle Locker ===== */
 Screens.locker = { label:'Locker',
+  // "Pick my scope" at the top of the rifle form: fills reticle, click value and the power the marks are true at.
+  scopeTop(o){ return ()=>{ const t=o.reticle==='My scope (picked from the list)'&&o.scopeRet;
+    return `<div class="callout small" style="margin:6px 0 4px">${t?`${ic('scope',16)} <b>${esc(o.scopeRet.name)}</b>${o.scopeRet.derived?'<div class="tiny muted">The post-tip hold is worked out from Leupold\'s chart. Check it on paper.</div>':''}`:'Pick your scope and Treeline fills in the reticle, click value and the power its marks are true at.'}
+      <button type="button" class="brass wide" data-pickscope style="margin-top:8px">${t?'Change scope':'Pick my scope from the list'}</button></div>`; }; },
+  scopeSheet(box,o){ box.addEventListener('click',e=>{ if (!e.target.closest('[data-pickscope]')) return;
+    scopePicker((ent,top)=>{ box.redraw();   // keep anything typed so far
+      o.scopeRet=ScopeDB.reticle(ent,top); o.scopeId=ent.id; o.reticle='My scope (picked from the list)'; o.clickValue=ent.click; o.clickUnit=ent.cu; o.retMag=ent.kind==='plex'?'':top;
+      const set=(k,v)=>{ const el=box.querySelector('#f_'+k); if (el) el.value=v; };
+      set('reticle',o.reticle); set('clickValue',o.clickValue); set('clickUnit',o.clickUnit); set('retMag',o.retMag); box.redraw(); toast('Scope filled in'); }); }); },
   // One load as a full-width tile. Tap the tile to select it; Sight in / Edit buttons sit along the bottom.
   loadTile(r,l){
     const sel=l.id===r.activeLoadId&&r.id===S.activeRifleId, zero=l.id===r.zeroLoadId, c=correction(r,l), has=+l.mv>0||+l.mvChrono>0||+l.mvTrued>0, m=has?effMV(r,l):null;
@@ -35,10 +44,10 @@ Screens.locker = { label:'Locker',
     $$('.ltile').forEach(t=>t.onkeydown=e=>{ if (e.key==='Enter'||e.key===' '){ e.preventDefault(); t.click(); } });
     on('data-sel',v=>{ const [rid,lid]=v.split('|'); S.activeRifleId=rid; S.rifles.find(r=>r.id===rid).activeLoadId=lid; Store.save(); go(); });
     on('data-sight',v=>{ const [rid,lid]=v.split('|'); S.activeRifleId=rid; S.rifles.find(r=>r.id===rid).activeLoadId=lid; Store.save(); location.hash='zero'; });
-    on('data-editr',id=>{ const r=S.rifles.find(x=>x.id===id); sheet('Edit rifle',CONFIG.rifleFields,{...r},o=>{ Object.assign(r,o); Store.save(); go(); }); });
+    on('data-editr',id=>{ const r=S.rifles.find(x=>x.id===id), o={...r}; Screens.locker.scopeSheet(sheet('Edit rifle',CONFIG.rifleFields,o,v=>{ Object.assign(r,v); Store.save(); go(); },'',Screens.locker.scopeTop(o)),o); });
     on('data-addrifle',()=>{ const lid=uid(); const r={id:uid(),name:'New rifle',caliber:'',sightIn:1.5,clickUnit:'MOA',clickValue:.25,zeroYd:100,twist:'',notes:'',zeroLoadId:lid,activeLoadId:lid,
       loads:[{id:lid,name:'First load',kind:'Factory',grains:'',bc:'',model:'G1',mv:'',notes:'',fixUp:null,fixRight:null}]};
-      sheet('New rifle',CONFIG.rifleFields,r,o=>{ S.rifles.push(o); S.activeRifleId=o.id; Store.save(); go(); }); });
+      this.scopeSheet(sheet('New rifle',CONFIG.rifleFields,r,o=>{ S.rifles.push(o); S.activeRifleId=o.id; Store.save(); go(); },'',this.scopeTop(r)),r); });
     on('data-editl',v=>{ const [rid,lid]=v.split('|'), r=S.rifles.find(x=>x.id===rid), l=loadOf(r,lid);
       const extra=`<div class="row" style="margin-top:16px">${l.id!==r.zeroLoadId?`<button data-mkzero>Make this the zero load</button>`:''}${r.loads.length>1?`<button class="ghost" data-dell>Delete load</button>`:''}</div>`;
       const box=sheet('Edit load',CONFIG.loadFields,{...l},o=>{ Object.assign(l,o); Store.save(); go(); },extra,PICK_BTN);

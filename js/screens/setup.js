@@ -52,10 +52,10 @@ Screens.setup = { label:'Setup',
       <div class="card"><h3>${ic('chat')} Send feedback</h3><p class="small muted" style="margin:4px 0 10px">Found a bug or have an idea? This opens a message with your app version and phone details already filled in. Your rifles, stands and journal are not included.</p>
         <textarea id="fb_t" placeholder="What happened, or what would you like to see?"></textarea>
         <div class="row" style="margin-top:10px"><button class="brass" data-fb="bug">Report a problem</button><button data-fb="idea">Suggest an idea</button></div></div>
+      ${FieldTest.card()}
       <details class="card"><summary><b>Data sources and credits</b></summary>
         <ul class="small" style="padding-left:20px;margin-top:8px">
           <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0)</li>
-          <li>Normal temperatures: <a href="https://www.ncei.noaa.gov/products/land-based-station/us-climate-normals" target="_blank" rel="noopener">NOAA 1991–2020 U.S. Climate Normals</a> (public domain)</li>
           <li>Weather alerts: U.S. National Weather Service (public domain). Treeline is not a warning service.</li>
           <li>USGS aerial and topo maps: U.S. Geological Survey, The National Map (public domain)</li>
           <li>Satellite map: Esri, Maxar, Earthstar Geographics and the GIS user community</li>
@@ -111,6 +111,7 @@ Screens.setup = { label:'Setup',
     const dc=$('[data-devcopy]'); if (dc) dc.onclick=()=>{ try{ const o=JSON.parse(localStorage.getItem('treeline.v1')||'null'); if (!o) throw 0;
       Backup.keepSafety('copy from real app'); S=upgrade(o); S.onboarded=true; Store.save(); toast('Copied. Your real data was not changed.'); go(); }catch(e){ toast('No real-app data found on this phone'); } };
     $$('[data-fb]').forEach(b=>b.onclick=()=>Feedback.send(b.dataset.fb, $('#fb_t').value));
+    FieldTest.bind();
     $('[data-g7]').onchange=e=>{ S.useG7=e.target.checked; Store.save(); toast(S.useG7?'Using G7 when available':'Using G1 only'); };
     $('[data-tours]').onclick=()=>{ S.tours={}; Store.save(); toast('Tours will play as you open each tab'); };
     $('[data-wiz]').onclick=()=>Wizard.open();

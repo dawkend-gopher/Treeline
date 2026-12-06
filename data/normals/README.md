@@ -1,0 +1,1 @@
+Monthly normal daily-high temperatures (°F), 1991-2020 U.S. Climate Normals, NOAA National Centers for Environmental Information. Public domain. Built by tools/build_normals.py from https://www.ncei.noaa.gov/data/normals-monthly/1991-2020/archive/us-climate-normals_1991-2020_v1.0.1_monthly_multivariate_by-station_c20230404.tar.gz

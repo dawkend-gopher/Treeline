@@ -12,6 +12,7 @@ Screens.zero = { label:'Sight-in', st:{yd:100, vIn:0, vDir:'low', hIn:0, hDir:'l
     const tog=(k,a,b)=>`<div class="seg" style="margin-top:6px"><button class="${z[k]===a?'on':''}" data-tog="${k}|${a}">${a[0].toUpperCase()+a.slice(1)}</button><button class="${z[k]===b?'on':''}" data-tog="${k}|${b}">${b[0].toUpperCase()+b.slice(1)}</button></div>`;
     return `<div class="wrap"><h1>Sight-in helper</h1>${Screens.range.pickers(r,l)}
       <label for="z_yd">Distance to target (yd)</label><input id="z_yd" data-z="yd" type="number" inputmode="decimal" value="${esc(z.yd)}">
+      <button class="brass wide" data-zphoto style="margin-top:14px">${ic('camera',18)} Measure my group from a photo</button>
       <div class="card" id="tgtcard" style="margin-top:14px"><div class="hd"><h3>${ic('target')} Where did your shots hit?</h3><div class="seg"><button class="${UIx.zmode==='tap'?'on':''}" data-zm="tap">Tap</button><button class="${UIx.zmode==='type'?'on':''}" data-zm="type">Type</button></div></div>
         ${UIx.zmode==='tap'?`<svg id="tgt" role="img" aria-label="Target. Tap where each shot hit." tabindex="0"></svg>
           <div class="row between" style="margin-top:10px"><span class="small muted" id="tgtinfo">${UIx.holes.length?`${UIx.holes.length} shot${UIx.holes.length>1?'s':''} · group center ${r1(Math.abs(o.v))}" ${o.v<0?'low':'high'}, ${r1(Math.abs(o.h))}" ${o.h<0?'left':'right'}`:'Tap where each bullet hit. Squares are 1 inch.'}</span>
@@ -41,6 +42,7 @@ Screens.zero = { label:'Sight-in', st:{yd:100, vIn:0, vDir:'low', hIn:0, hDir:'l
     s.setAttribute('viewBox',`${-S2} ${-S2} ${S2*2} ${S2*2}`); s.innerHTML=g;
   },
   bind(){
+    const zp=$('[data-zphoto]'); if (zp) zp.onclick=()=>GroupPhoto.open({yd:+this.st.yd||100});
     const z=this.st, r=rifle(), l=curLoad();
     $$('[data-z]').forEach(el=>{ el.oninput=()=>{ z[el.dataset.z]=el.value; }; el.onchange=()=>go(); });
     $$('[data-tog]').forEach(b=>b.onclick=()=>{ const [k,v]=b.dataset.tog.split('|'); z[k]=v; go(); });

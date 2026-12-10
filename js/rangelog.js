@@ -70,7 +70,7 @@ const RangeLog = {
     return `<div class="card" id="rangelog"><div class="hd"><h3>${ic('target')} Range sessions</h3>${q('groups')}</div>
       <p class="small muted" style="margin:4px 0 8px">Shoot a group at a known distance, measure how far the center is above or below where you aimed, and log it here. Treeline learns your real velocity from them.</p>
       ${G.length?this.chart(r,l,f&&!f.edge?f.v:null):''}${verdict}${rows}
-      <button class="brass" style="margin-top:10px" data-glog>${ic('plus',18)} Log a group</button></div>`; },
+      <div class="row" style="margin-top:10px"><button class="brass" data-glog>${ic('plus',18)} Log a group</button><button data-gphoto>${ic('camera',18)} From a photo</button></div></div>`; },
 
   add(){ const r=rifle(), l=curLoad();
     const box=openSheet(`<div class="hd"><h2>Log a group</h2><button class="ghost" data-x>Close</button></div>
@@ -106,6 +106,7 @@ const RangeLog = {
       r.trackFactor=Math.abs(f-1)<.01?undefined:f; Store.save(); box.remove(); toast(Math.abs(f-1)<.01?'Your clicks are true. No correction needed.':`Clicks corrected ×${f}`); go(); }; },
   bind(){ const l=curLoad();
     const a=$('[data-glog]'); if (a) a.onclick=()=>this.add();
+    const gp=$('[data-gphoto]'); if (gp) gp.onclick=()=>GroupPhoto.open({yd:UIx.gYd||300});
     $$('[data-gdel]').forEach(b=>b.onclick=()=>{ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Delete?'; return; } l.groups=(l.groups||[]).filter(g=>g.id!==b.dataset.gdel); Store.save(); go(); });
     const ap2=$('[data-gapply2]'); if (ap2) ap2.onclick=()=>{ const [v,k]=ap2.dataset.gapply2.split('|').map(Number); l.mvTrued=v; l.bcScale=Math.round((+l.bcScale||1)*k*1000)/1000; Store.save(); toast(`Now using ${v} fps and BC ×${l.bcScale}`); go(); };
     const tr=$('[data-track]'); if (tr) tr.onclick=()=>this.trackTest();

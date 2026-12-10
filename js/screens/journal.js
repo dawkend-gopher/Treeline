@@ -55,6 +55,7 @@ Screens.journal = { label:'Journal',
     const all=[...S.log].sort((a,b)=>b.t-a.t), L=UIx.jFilter==='harvest'?all.filter(e=>e.harvest):all;
     const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length, meatLb=all.reduce((a,e)=>a+(e.harvest&&+(e.h||{}).meatLb||0),0);
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
+      ${S.log.length?`<button class="ghost" data-wrapup style="margin-top:8px;width:100%">${ic('book',18)} Season wrap-up</button>`:''}
       ${(S.shots||[]).length?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px">${ic('target',18)} Shots and recovery (${S.shots.length})</button></a>`:''}
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>${meatLb?`<p class="small" style="margin:-4px 0 10px">${ic('drop',14)} <b>${Math.round(meatLb)} lb</b> of venison logged this season.</p>`:''}
       ${this.patterns() || `<p class="small muted">${all.length<3?'Log three sits and Treeline starts showing which winds, stands and conditions produce for you.':'Patterns show up once your sits differ in wind, stand, barometer or time of day.'}</p>`}
@@ -64,7 +65,7 @@ Screens.journal = { label:'Journal',
   card(e){ const h=e.harvest&&e.h||{}, n=this.seen(e), split=(+e.bucks||+e.does)?` (${+e.bucks||0} buck${+e.bucks===1?'':'s'}, ${+e.does||0} doe${+e.does===1?'':'s'}${+e.other?`, ${+e.other} other`:''})`:'';
     return `<div class="card"><div class="hd"><div><h3>${new Date(e.t).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'})} · ${fmtT(e.t)}</h3><div class="small muted">${esc(e.standName||S.location.name)}${e.hours?` · ${e.hours} h`:''}</div></div>${e.harvest?'<span class="badge">Harvest</span>':''}</div>
       <div class="small" style="margin-top:6px"><b>${n}</b> seen${split} · score ${e.score} · ${e.dir?`${Math.round(e.wind)} mph ${e.dir} · `:''}${e.temp!=null?Math.round(e.temp)+'°F · ':''}${esc(e.moon||'')}</div>
-      ${e.harvest&&(h.sex||h.points||h.weight||h.dist)?`<div class="small" style="margin-top:4px">${[h.sex,h.points?`${h.points} points`:'',h.weight?`${h.weight} lb`:'',h.dist?`shot at ${h.dist} yd`:'',h.gun].filter(Boolean).map(esc).join(' · ')}</div>`:''}
+      ${e.harvest&&(h.sex||h.points||h.weight||h.dist)?`<div class="small" style="margin-top:4px">${[h.sex,h.age?`age ${h.age}`:'',h.points?`${h.points} points`:'',h.weight?`${h.weight} lb`:'',h.dist?`shot at ${h.dist} yd`:'',h.gun].filter(Boolean).map(esc).join(' · ')}</div>`:''}
       ${e.harvest&&(h.meat||h.meatLb||h.processor)?`<div class="small" style="margin-top:4px">${ic('drop',14)} ${[h.meat,h.meatLb?`${h.meatLb} lb of meat`:'',h.processor].filter(Boolean).map(esc).join(' · ')}</div>`:''}
       ${e.harvest&&Date.now()-e.t<3*DAY&&!['In the freezer','At the processor'].includes(h.meat)?Meat.card(e.t,'Meat care for this deer'):''}
       ${(e.photos||[]).length?`<div class="thumbs">${e.photos.map(id=>`<img data-photo="${id}" alt="Photo from this sit" data-big="${id}">`).join('')}</div>`:''}
@@ -88,6 +89,7 @@ Screens.journal = { label:'Journal',
         <div><label for="lg_sx">Buck or doe</label><select id="lg_sx">${['','Buck','Doe','Other'].map(x=>`<option ${e.h.sex===x?'selected':''}>${x}</option>`).join('')}</select></div>
         ${num('lg_pt','Points',e.h.points)}${num('lg_w','Weight (lb)',e.h.weight)}${num('lg_ds','Shot distance (yd)',e.h.dist)}</div>
         <label for="lg_g">Rifle and load</label><input id="lg_g" value="${esc(gun)}">
+        <label for="lg_age">Estimated age</label><div class="row" style="gap:8px"><input id="lg_age" value="${esc(e.h.age||'')}" placeholder="e.g. 2.5+" style="flex:1"><button type="button" class="ghost" data-agekey style="flex:none">Help me age it</button></div>
         <h3 style="font-size:16px;margin:14px 0 4px">${ic('drop',16)} Meat</h3>
         <div class="f2"><div><label for="lg_ms">Where it is now</label><select id="lg_ms">${['','Hanging','In a cooler','At the processor','Processing it myself','In the freezer'].map(x=>`<option ${e.h.meat===x?'selected':''}>${x}</option>`).join('')}</select></div>
           ${num('lg_ml','Meat (lb)',e.h.meatLb)}</div>
@@ -103,6 +105,7 @@ Screens.journal = { label:'Journal',
     box.querySelector('#lg_f').onchange=async ev=>{ for (const f of ev.target.files){ try{ const id=await Photos.add(f); added.push(id); e.photos.push(id);
         box.querySelector('#lg_ph').insertAdjacentHTML('beforeend',`<span class="thumbw"><img data-photo="${id}" alt="Photo"><button type="button" class="thumbx" data-rmph="${id}" aria-label="Remove photo">×</button></span>`); }catch(err){ toast('Couldn\'t add that photo'); } }
       Photos.fill(box); ev.target.value=''; };
+    box.addEventListener('click',ev=>{ if (ev.target.closest('[data-agekey]')){ Aging.open(a=>{ const i=box.querySelector('#lg_age'); if (i) i.value=a; }); return; } });
     box.addEventListener('click',ev=>{ const x=ev.target.closest('[data-rmph]'); if (!x) return; const id=x.dataset.rmph; e.photos=e.photos.filter(p=>p!==id); x.parentElement.remove(); });
     // Closing without saving throws away photos added in this sheet.
     box.querySelector('[data-x]').addEventListener('click',()=>Photos.del(added));
@@ -111,7 +114,7 @@ Screens.journal = { label:'Journal',
       const rec={...e, t, standId:sid||null, standName:st?st.name:S.location.name, hours:+v('lg_h')||'', bucks:+v('lg_b')||0, does:+v('lg_d')||0, other:+v('lg_o')||0,
         harvest:box.querySelector('#lg_k').checked, notes:v('lg_no'), photos:e.photos};
       rec.seen=rec.bucks+rec.does+rec.other;
-      rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g'), meat:v('lg_ms'), meatLb:+v('lg_ml')||'', processor:v('lg_pr')}:{};
+      rec.h=rec.harvest?{sex:v('lg_sx'), points:+v('lg_pt')||'', weight:+v('lg_w')||'', dist:+v('lg_ds')||'', gun:v('lg_g'), meat:v('lg_ms'), meatLb:+v('lg_ml')||'', processor:v('lg_pr'), age:v('lg_age')}:{};
       // Conditions are re-read only if the time or stand changed (so edits don't overwrite them with today's forecast).
       if (isNew || old.t!==t || (old.standId||'')!==(sid||'')) Object.assign(rec, this.snapshot(t,sid));
       if (isNew) rec.id=uid();
@@ -131,6 +134,7 @@ Screens.journal = { label:'Journal',
     document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast('Spreadsheet saved to Downloads'); },
 
   bind(){
+    const wu=$('[data-wrapup]'); if (wu) wu.onclick=()=>WrapUp.open();
     $$('[data-log]').forEach(b=>b.onclick=()=>this.edit(null));
     $$('[data-elog]').forEach(b=>b.onclick=()=>this.edit(S.log.find(e=>e.id===b.dataset.elog)));
     $$('[data-jf]').forEach(b=>b.onclick=()=>{ UIx.jFilter=b.dataset.jf; go(); });

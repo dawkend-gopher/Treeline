@@ -23,8 +23,13 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.15',
+  version: '1.16',
   notes: [
+    'Scout (Stands → Scout): mark sightings, game trails, tracks, scrapes, rubs, beds and more right where you stand, using GPS. It works with no cell service and shows on your offline maps. Filter by type, how recent, and time of day.',
+    'Find my truck: tap I parked here, and an arrow and distance lead you back with no signal.',
+    'Measure your group from a photo of the target, then send it to Sight-in for clicks or log it as a range group.',
+    'Season wrap-up in the Journal: your season in numbers, best stand and time, and a picture you can share.',
+    'Help me age it: a jawbone key and live-buck guide in the harvest log, from Maryland DNR and University of Missouri Extension.',
     'Testers: there\'s a new Field test checklist in Setup. Try each item on your phone, mark how it went, and tap Send my results. Thank you!',
     'New scope list: Locker → Edit rifle → Pick my scope. Choose your Vortex, Leupold or Bushnell scope and Treeline fills in the reticle, click value and the power its marks are true at, then names the exact mark to hold on.',
     'Subsonic ammo: more subsonic loads, including .308 Win from Federal and Barnes, plus .300 Blackout, .30-30 and .45-70, with a Subsonic only filter in the ammo list.',

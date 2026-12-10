@@ -54,7 +54,7 @@ function defaults(){
   return {v:2, updated:0, onboarded:false, tours:{}, species:'deer', legalMin:CONFIG.legalLightMin, location:{...CONFIG.defaultLocation},
     env:{tempF:55, altFt:300, pressIn:'', rh:50, windMph:10, windClock:3, inclineDeg:0, step:25, max:400, mag:9, viewYd:200, extras:true},
     manualWx:{temp:50, wind:6, dir:'N', trend:'steady', vsYesterday:'same', rain:'none'},
-    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], offlineAreas:[], shots:[], showVitals:false, vitalIn:8, sit:null, foods:[], cams:[], textScale:1, fieldTest:{}, deerTarget:'any', rutDate:'', moonW:5, calib:true, minEnergy:1000, mapStyle:'usgsSat', lastBackup:0, backupSnooze:0,
+    schema:SCHEMA, seenVersion:RELEASE.version, stands:[], activeStandId:null, log:[], offlineAreas:[], shots:[], showVitals:false, vitalIn:8, sit:null, foods:[], cams:[], marks:[], truck:null, scoutFilter:{days:0,tod:'all',hide:[]}, textScale:1, fieldTest:{}, deerTarget:'any', rutDate:'', moonW:5, calib:true, minEnergy:1000, mapStyle:'usgsSat', lastBackup:0, backupSnooze:0,
     activeRifleId:rid,
     rifles:[{id:rid, name:'Sample deer rifle', caliber:'.308 Win', sightIn:1.5, clickUnit:'MOA', clickValue:.25, zeroYd:100, twist:'1:10',
       notes:'Sample — tap Edit and enter your own rifle.', zeroLoadId:a, activeLoadId:a,
@@ -79,7 +79,7 @@ const arr = a => Array.isArray(a) ? a.filter(x=>x && typeof x==='object') : [];
 function applyTextSize(){ const z=[1,1.15,1.3].includes(+S.textScale)?+S.textScale:1; document.documentElement.style.setProperty('--tz',z); document.body.style.zoom=z===1?'':z; }
 function upgrade(o){ o=migrate(o||{}); const d=defaults();
   const s={...d,...o,schema:Math.max(SCHEMA,+o.schema||0),env:{...d.env,...(o.env||{})},manualWx:{...d.manualWx,...(o.manualWx||{})},location:{...d.location,...(o.location||{})},
-    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log),offlineAreas:arr(o.offlineAreas),foods:arr(o.foods),cams:arr(o.cams),shots:arr(o.shots).map(x=>({...x,trail:arr(x.trail)})).filter(x=>Array.isArray(x.at)&&Array.isArray(x.from))};
+    tours:o.tours&&typeof o.tours==='object'?o.tours:{},stands:arr(o.stands),log:arr(o.log),offlineAreas:arr(o.offlineAreas),foods:arr(o.foods),cams:arr(o.cams),marks:arr(o.marks),shots:arr(o.shots).map(x=>({...x,trail:arr(x.trail)})).filter(x=>Array.isArray(x.at)&&Array.isArray(x.from))};
   // Retired map styles (OpenTopoMap, OpenStreetMap) move to their USGS replacements.
   if (!CONFIG.maps[s.mapStyle]) s.mapStyle=s.mapStyle==='street'?'usgsSat':s.mapStyle==='topo'?'usgsTopo':'usgsSat';
   // Repair rifles and loads so a missing piece can never crash a screen. Unknown fields are kept as-is.

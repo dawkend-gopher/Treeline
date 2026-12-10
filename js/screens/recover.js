@@ -105,7 +105,7 @@ Screens.recover = { label:'Recovery',
     if (ON_CLAUDE){ $('#rmap').innerHTML='<p class="small" style="padding:12px">Maps work on the GitHub version of Treeline.</p>'; }
     else try{ await MapKit.load(); const el=$('#rmap'); if (!el) return;
       const m=UIx.rmap=L.map(el,{zoomControl:true}).fitBounds(L.latLngBounds([s.from,s.at]).pad(.9),{maxZoom:18});
-      const t=CONFIG.maps[S.mapStyle]||CONFIG.maps.usgsSat; L.tileLayer(t.url,t.opt).addTo(m); this.draw(); }
+      baseTiles().addTo(m); this.draw(); }
     catch(e){ $('#rmap').innerHTML='<p class="small" style="padding:12px">The map couldn\'t load (no signal?). The distance and arrow above still work from GPS.</p>'; }
     if (navigator.geolocation && UIx.rwatch==null) UIx.rwatch=navigator.geolocation.watchPosition(p=>{ UIx.me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy}; this.readout(); this.draw(); },
       ()=>{ const d=$('#rc_dir'); if (d) d.textContent='No GPS. Turn on location for this site.'; },{enableHighAccuracy:true,maximumAge:3000});

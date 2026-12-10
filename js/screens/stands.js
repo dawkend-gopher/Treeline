@@ -10,6 +10,7 @@ Screens.stands = { label:'Stands',
     const view = ON_CLAUDE ? 'list' : (UIx.standView||'map');
     return `<div class="wrap"><div class="row between"><h1>Stands</h1>${ON_CLAUDE?'':`<div class="seg"><button class="${view==='map'?'on':''}" data-sv="map">${ic('map',18)} Map</button><button class="${view==='list'?'on':''}" data-sv="list">List</button></div>`}</div>
       ${ON_CLAUDE?`<div class="warn small" style="margin:10px 0">Maps, GPS and live weather work in your GitHub version of Treeline.</div>`:''}
+      <a href="#scout" class="btnlink"><button class="brass wide" style="margin:8px 0">${ic('pin',18)} Scout: mark sign, sightings, trails and your truck</button></a>
       ${view==='map'?this.mapHTML():''}
       ${view==='list'?this.listHTML(w):''}</div>`;
   },

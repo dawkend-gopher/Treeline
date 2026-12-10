@@ -8,6 +8,7 @@ Screens.stand = { label:'In the stand',
     const btn=(k,lab)=>`<div class="sitc"><button class="sitplus" data-sitadd="${k}" aria-label="Add one ${lab}"><b>${s[k]||0}</b><span>+ ${lab}</span></button>${s[k]?`<button class="ghost sitminus" data-sitsub="${k}" aria-label="Remove one ${lab}">−1</button>`:''}</div>`;
     return `<div class="sitbox"><div class="small">Sitting for <b>${dur}</b>${s.standName?` at ${esc(s.standName)}`:''}</div>
       <div class="sitgrid">${btn('does','Doe')}${btn('bucks','Buck')}${btn('other','Other')}</div>
+      <button class="ghost" data-sitmap style="width:100%;margin-top:10px">${ic('pin',16)} Mark where a deer was, on the map</button>
       <button class="pri" data-sitend style="width:100%;min-height:52px;margin-top:10px">End sit and save to journal</button>
       <button class="ghost tiny" data-sitcancel style="margin-top:6px;min-height:34px">Discard this sit</button></div>`; },
   // Forecast wind right now, with where your scent goes.
@@ -70,6 +71,7 @@ Screens.stand = { label:'In the stand',
     const se=$('[data-sitend]'); if (se) se.onclick=()=>{ const s=S.sit, hrs=Math.max(.5,Math.round((Date.now()-s.t)/HOUR*2)/2);
       Screens.journal.edit({t:s.t, standId:s.standId, hours:hrs, bucks:s.bucks, does:s.does, other:s.other, photos:[], h:{}});
       S.sit=null; Store.save(); };
+    const sm=$('[data-sitmap]'); if (sm) sm.onclick=()=>Scout.fromStand({});
     const sc=$('[data-sitcancel]'); if (sc) sc.onclick=e=>{ const b=e.currentTarget; if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to discard'; return; } S.sit=null; Store.save(); go(); };
     const tb=$('[data-tilt]'); if (tb) tb.onclick=()=>this.measureTilt();
     const tc=$('[data-tiltclear]'); if (tc) tc.onclick=()=>{ z.tilt=null; go(); };

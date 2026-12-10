@@ -107,6 +107,7 @@ const MapKit = {
     if (!UIx.measure) for (const a of (S.offlineAreas||[])){ if (a.style!==S.mapStyle) continue;
       L.rectangle([[a.b[0],a.b[1]],[a.b[2],a.b[3]]],{color:'#d8b46a',weight:3,dashArray:'8 6',fill:!!UIx.offCheck,fillOpacity:0,interactive:false}).addTo(g);
       L.marker([a.b[2],a.b[1]],{interactive:false,icon:L.divIcon({className:'offlab',html:`<span>${ic('down',14)} ${esc(a.name)}</span>`,iconSize:null,iconAnchor:[0,-4]})}).addTo(g); }
+    if (!UIx.measure && typeof Scout!=='undefined') Scout.drawMarks(g,mk=>Scout.edit(mk,false),true);
     if (!UIx.measure) for (const f of (S.foods||[])){ if (!f.lat) continue; const s=Foods.statusAt(f,Screens.stands.windTime())||'';
       const fm=L.marker([f.lat,f.lon],{icon:L.divIcon({className:'pinwrap',html:`<div class="food f-${s.replace(' ','').toLowerCase()||'none'}"></div><div class="pinlab">${esc(f.name)}${s?` · ${esc(s)}`:''}</div>`,iconSize:[18,18],iconAnchor:[9,9]})}).addTo(g);
       fm.on('click',ev=>{ L.DomEvent.stopPropagation(ev); Foods.edit(f,false); }); }

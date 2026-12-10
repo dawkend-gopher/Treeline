@@ -300,3 +300,7 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .ftitem summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
 .ftdot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid var(--mute)}
 .ft-ok{background:var(--green2);border-color:var(--green2)}.ft-bad{background:var(--ox);border-color:var(--ox)}.ft-skip{background:var(--mute)}
+/* Scouting marks */
+.mk{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0009;color:#fff;font:700 12px/18px system-ui,sans-serif;text-align:center;box-sizing:border-box}
+.mk-old{opacity:.55}
+.xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:500;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000)}

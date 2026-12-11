@@ -56,6 +56,7 @@ Screens.journal = { label:'Journal',
     const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length, meatLb=all.reduce((a,e)=>a+(e.harvest&&+(e.h||{}).meatLb||0),0);
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
       <a href="#bible" style="text-decoration:none"><button class="ghost" style="margin-top:8px;width:100%">${ic('book',18)} Bible</button></a>
+      <button class="ghost" data-votd style="margin-top:8px;width:100%">${ic('sun',18)} Verse of the day</button>
       ${S.log.length?`<button class="ghost" data-wrapup style="margin-top:8px;width:100%">${ic('book',18)} Season wrap-up</button>`:''}
       ${(S.shots||[]).length?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px">${ic('target',18)} Shots and recovery (${S.shots.length})</button></a>`:''}
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>${meatLb?`<p class="small" style="margin:-4px 0 10px">${ic('drop',14)} <b>${Math.round(meatLb)} lb</b> of venison logged this season.</p>`:''}
@@ -135,6 +136,7 @@ Screens.journal = { label:'Journal',
     document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); toast('Spreadsheet saved to Downloads'); },
 
   bind(){
+    const vd=$('[data-votd]'); if (vd) vd.onclick=()=>Votd.open();
     const wu=$('[data-wrapup]'); if (wu) wu.onclick=()=>WrapUp.open();
     $$('[data-log]').forEach(b=>b.onclick=()=>this.edit(null));
     $$('[data-elog]').forEach(b=>b.onclick=()=>this.edit(S.log.find(e=>e.id===b.dataset.elog)));

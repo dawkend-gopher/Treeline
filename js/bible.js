@@ -45,6 +45,7 @@ const Votd = {
   maybe(){ if (navigator.webdriver && !window.__votdTest) return;   // automated tests opt in
     if (!S.onboarded || S.votdDay===this.key() || S.sit || location.hash==='#stand' || document.querySelector('.sheet,.coach') || Store.locked || this.busy) return;
     this.busy=true; Bible.verses().then(d=>{ this.busy=false; if (document.querySelector('.sheet,.coach') || S.votdDay===this.key()) return; S.votdDay=this.key(); Store.saveLocal(S); this.show(d); }).catch(()=>{ this.busy=false; }); },
+  open(){ Bible.verses().then(d=>this.show(d)).catch(()=>toast('Could not open the verse of the day')); },
   show(d){ const [r,k,w]=this.pick(d), tr=Bible.st().tr, t=tr==='web'?w:k;
     const box=openSheet(`<div class="votd"><div class="tiny muted" style="text-transform:uppercase;letter-spacing:.08em">Verse of the day · ${new Date().toLocaleDateString([], {weekday:'long',month:'long',day:'numeric'})}</div>
       <p class="scripture" style="font-size:21px;margin:14px 0 8px">${esc(t)}</p><div style="font-weight:700">${esc(Bible.showRef(r))} <span class="muted small">(${Bible.TR[tr].a})</span></div>

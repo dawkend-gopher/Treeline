@@ -34,6 +34,9 @@ Screens.setup = { label:'Setup',
   render(){
     const L=S.location;
     return `<div class="wrap"><h1>Setup</h1>
+      <div class="card"><h3>${ic('book')} Bible</h3><p class="small muted" style="margin:4px 0 8px">Which translation to read, here and in the verse of the day.</p>
+        ${Object.entries(Bible.TR).map(([k,v])=>`<label style="justify-content:flex-start;gap:10px;margin:6px 0"><input type="radio" name="s_bible" value="${k}" ${Bible.st().tr===k?'checked':''} style="width:22px;min-height:22px;flex:none"><span><b>${v.n}</b><br><span class="tiny muted">${v.d}</span></span></label>`).join('')}
+        <div class="help">${Bible.data[Bible.st().tr]?'Saved on this phone. Works with no service.':'Downloads once (about 4 MB) the next time you open the Bible with service.'}</div></div>
       <div class="card"><h3>${ic('pin')} Hunting spot</h3>
         <label for="s_name">Name</label><input id="s_name" data-loc="name" value="${esc(L.name)}">
         <label for="s_coords">Coordinates</label><input id="s_coords" data-coords value="${L.lat}, ${L.lon}" inputmode="decimal">
@@ -104,6 +107,7 @@ Screens.setup = { label:'Setup',
         Store.save(); UIx.wt=null; UIx.weekKey=null; UIx.scrollTo='#seasoncard'; toast('Saved'); location.hash='forecast'; }; }
     if (UIx.focusWt){ UIx.focusWt=false; const c=$('#wtcard'); if (c) setTimeout(()=>c.scrollIntoView({block:'start'}),50); }
     $$('[data-sp]').forEach(b=>b.onclick=()=>{ S.species=b.dataset.sp; Store.save(); go(); });
+    $$('[name=s_bible]').forEach(x=>x.onchange=()=>{ Bible.st().tr=x.value; Store.save(); Bible.load(x.value).then(()=>{ if (location.hash==='#setup') go(); }).catch(()=>{}); go(); });
     $('[data-legal]').onchange=e=>{ S.legalMin=+e.target.value||0; Store.save(); };
     $('[data-alt]').onchange=e=>{ S.env.altFt=+e.target.value||0; Store.save(); };
     $$('[data-snap]').forEach(b=>b.onclick=()=>{ if (!b.dataset.sure){ b.dataset.sure=1; b.textContent='Tap again to go back to this snapshot'; return; }

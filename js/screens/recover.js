@@ -72,6 +72,7 @@ Screens.recover = { label:'Recovery',
         <li>Walk to the shot spot first and look for blood, hair and tracks before following.</li>
         <li>Drop a mark at each blood sign. The trail's direction helps when blood gets sparse.</li>
         <li>Know your state's rules on tracking at night, tracking dogs and crossing property lines.</li></ul>
+        ${Faith.line('track')}
         <div class="small muted">${s.reaction?`Reaction: ${esc(s.reaction)}. `:''}${esc(s.notes||'')}</div></div>
       <button class="ghost" data-delshot style="margin-top:6px">Delete this shot</button></div>`;
   },

@@ -39,6 +39,7 @@ const Meat = {
     return `<div class="card" id="meatcard"><div class="hd"><h3>${ic('drop')} ${esc(heading||'Meat care if you shoot today')}</h3>${q('meat')}</div>
       <div class="callout small" style="border-left-color:${col}"><b>${esc(a.title)}</b></div>
       <ul class="small" style="padding-left:20px;margin:8px 0">${a.lines.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      ${Faith.line('meat')}
       <details><summary class="small"><b>Field care checklist</b></summary><ol class="small" style="padding-left:20px;margin:8px 0">${this.FIELD.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></details>
       <details><summary class="tiny muted">Where this comes from</summary><ul class="tiny" style="padding-left:18px;margin:6px 0">${this.SOURCES.map(([n,u])=>`<li><a href="${u}" target="_blank" rel="noopener">${esc(n)}</a></li>`).join('')}</ul>
         <p class="tiny muted">Forecast air temperature isn't carcass temperature. A big deer in the sun, or a gut-shot one, needs faster cooling than this suggests.</p></details></div>`; }

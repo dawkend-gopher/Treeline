@@ -55,6 +55,7 @@ Screens.journal = { label:'Journal',
     const all=[...S.log].sort((a,b)=>b.t-a.t), L=UIx.jFilter==='harvest'?all.filter(e=>e.harvest):all;
     const seen=all.reduce((a,e)=>a+this.seen(e),0), bucks=all.reduce((a,e)=>a+(+e.bucks||0),0), kills=all.filter(e=>e.harvest).length, meatLb=all.reduce((a,e)=>a+(e.harvest&&+(e.h||{}).meatLb||0),0);
     return `<div class="wrap"><div class="row between"><h1>Hunt journal</h1><button class="brass" id="logbtn" data-log>${ic('plus',18)} Log a sit</button></div>
+      <a href="#bible" style="text-decoration:none"><button class="ghost" style="margin-top:8px;width:100%">${ic('book',18)} Bible</button></a>
       ${S.log.length?`<button class="ghost" data-wrapup style="margin-top:8px;width:100%">${ic('book',18)} Season wrap-up</button>`:''}
       ${(S.shots||[]).length?`<a href="#recover" style="text-decoration:none"><button class="ghost" style="margin-top:8px">${ic('target',18)} Shots and recovery (${S.shots.length})</button></a>`:''}
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0">${[[all.length,'sits'],[all.length?r1(seen/all.length):'0','seen / sit'],[bucks,'bucks seen'],[kills,'harvested']].map(([v,l])=>`<div class="card" style="margin:0;text-align:center;padding:10px 4px"><div class="big">${v}</div><div class="tiny muted">${l}</div></div>`).join('')}</div>${meatLb?`<p class="small" style="margin:-4px 0 10px">${ic('drop',14)} <b>${Math.round(meatLb)} lb</b> of venison logged this season.</p>`:''}

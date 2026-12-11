@@ -23,8 +23,11 @@
 /* RELEASE: bump the version and write a line or two whenever you publish changes.
    Testers see these notes once, the first time they open the new version. */
 const RELEASE = {
-  version: '1.16',
+  version: '1.17',
   notes: [
+    'The Bible is now in Treeline: the King James Version and the World English Bible (pick one in Setup). Read by book and chapter, search, and save verses. It saves to your phone once and then works with no service. Find it in the Journal, or in the stand during a sit.',
+    'A verse of the day greets you the first time you open the app each day. It never pops up during a sit.',
+    'Where Treeline gives ethical guidance (clean shots, game laws, tracking a hit deer, caring for the meat), it now shows the Christian reasons and the Bible verses behind it. Tap a reference to read the verse.',
     'Scout (Stands → Scout): mark sightings, game trails, tracks, scrapes, rubs, beds and more right where you stand, using GPS. It works with no cell service and shows on your offline maps. Filter by type, how recent, and time of day.',
     'Find my truck: tap I parked here, and an arrow and distance lead you back with no signal.',
     'Measure your group from a photo of the target, then send it to Sight-in for clicks or log it as a range group.',
@@ -162,7 +165,7 @@ const CONFIG = {
 const TIPS = {
   minexp:{t:'Minimum expansion speed', b:'The slowest impact speed at which the bullet maker says the bullet still opens up reliably. Federal lists it as "Terminal Performance Minimum Velocity" on many product pages, and other makers publish similar numbers. Treeline uses it to work out how far this load stays effective on game. Leave it empty if you can\'t find it, and the energy guideline is used alone.'},
   pbr:{t:'Point-blank range', b:'The distance you can hold dead-on and still hit inside the vital zone, because the bullet never rises or falls more than half the zone above or below your crosshair. Treeline also finds the zero distance that stretches that range the farthest. The vital zone defaults to 8", roughly a deer\'s heart-lung area. Change it under Range card → Hunting ranges.'},
-  ethicalr:{t:'Ethical range', b:'Treeline stops this at the closest of two limits: where the bullet slows below its minimum expansion speed (if you entered one), and where energy falls below your guideline (1,000 ft-lb by default, a common rule of thumb for deer). It\'s a limit for the bullet, not for you. Practice at the distances you plan to shoot, and pass on shots you\'re not confident in.'},
+  ethicalr:{t:'Ethical range', b:'Treeline stops this at the closest of two limits: where the bullet slows below its minimum expansion speed (if you entered one), and where energy falls below your guideline (1,000 ft-lb by default, a common rule of thumb for deer). It\'s a limit for the bullet, not for you. Practice at the distances you plan to shoot, and pass on shots you\'re not confident in.', faith:'shot'},
   extras:{t:'Small effects', b:'Spin drift: a spinning bullet slowly drifts toward its spin (right for most rifles), about 1–2" at 500 yd. Earth\'s rotation (Coriolis) adds a fraction of an inch at hunting distances. Crosswind jump: a crosswind tips the bullet slightly up or down as it leaves the barrel. Treeline uses Bryan Litz\'s published formulas. Spin drift is most accurate when your barrel twist and the bullet length are filled in.'},
   tempsens:{t:'Temperature sensitivity', b:'Many powders lose speed in cold weather and gain it in heat. If your ammo maker or your own chronograph tells you how many fps it changes per 10°F, enter it here and Treeline adjusts the speed for today\'s temperature. Leave it empty if you don\'t know. Some modern loads, such as Hornady Superformance, are made to change very little.'},
   bulletlen:{t:'Bullet length', b:'The length of the bullet itself, not the whole cartridge. Federal lists it on each product page, and bullet makers list it for handloaders. With your barrel twist, it lets Treeline calculate how stable the bullet is, which sets the spin drift. Without it, Treeline assumes a typical value.'},
@@ -174,7 +177,7 @@ const TIPS = {
   rutdate:{t:'Your breeding date',b:'The average date does in your area are bred (the mean conception date). State wildlife agencies map it from doe samples. Peak rut activity, when bucks chase and cruise in daylight, comes about two weeks before it. In Mississippi it varies by more than a month from one region to another, so look up your own spot.'},
   moonw:{t:'Moon weight',b:'How much the solunar periods count in the score. Studies haven\'t found a consistent moon effect, so the default is small (5%). Set 0 to ignore it, or up to 15 if you believe in it.'},
   solunar:{t:'Solunar periods',b:'John Alden Knight\'s 1926 theory: animals move more when the moon is overhead or underfoot (major periods, about 2 hours) and when it rises or sets (minor, about 1 hour). The evidence is mixed, but a period that lands on dawn or dusk is worth planning around.',pic:'dial'},
-  legal:{t:'Legal shooting light',b:'Most states allow shooting from about 30 minutes before sunrise to 30 minutes after sunset, but rules differ by state and species. Set yours in Setup and check your state\'s regulations.'},
+  legal:{t:'Legal shooting light',b:'Most states allow shooting from about 30 minutes before sunrise to 30 minutes after sunset, but rules differ by state and species. Set yours in Setup and check your state\'s regulations.', faith:'law'},
   pressure:{t:'Barometer',b:'Many hunters see animals feed ahead of a falling barometer (a front coming in) and move again as it rises after the front passes.'},
   bc:{t:'Ballistic coefficient (BC)',b:'How well a bullet slips through the air. A higher number keeps its speed better and drops less. It\'s printed on most ammo boxes or the maker\'s website.',pic:'bc'},
   moa:{t:'MOA and MIL',b:'Two ways to measure small angles. 1 MOA is about 1 inch at 100 yards and 2 inches at 200. 1 MIL is 3.6 inches at 100 yards. Your turret caps say which your scope uses.',pic:'moa'},

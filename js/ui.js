@@ -2,7 +2,7 @@
 function openSheet(html){ const box=document.createElement('div'); box.className='sheet'; box.innerHTML=`<div role="dialog">${html}</div>`; document.body.appendChild(box);
   box.addEventListener('click',e=>{ if (e.target===box||e.target.closest('[data-x]')) box.remove(); }); return box; }
 function tip(k){ const t=TIPS[k]; if (!t) return;
-  const box=openSheet(`<div class="hd"><h2>${esc(t.t)}</h2><button class="ghost" data-x>Close</button></div>${t.pic?`<div style="margin:12px 0">${Draw.pic(t.pic)}</div>`:''}<p>${esc(t.b)}</p><button class="pri wide" data-x>Got it</button>`);
+  const box=openSheet(`<div class="hd"><h2>${esc(t.t)}</h2><button class="ghost" data-x>Close</button></div>${t.pic?`<div style="margin:12px 0">${Draw.pic(t.pic)}</div>`:''}<p>${esc(t.b)}</p>${t.faith?Faith.line(t.faith):''}<button class="pri wide" data-x>Got it</button>`);
   if (t.pic==='turret' && !calm()) setTimeout(()=>{ const g=box.querySelector('#tipT'); if (g) g.style.transform='rotate(-48deg)'; },250); }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-tip]'); if (b){ e.preventDefault(); tip(b.dataset.tip); } });
 

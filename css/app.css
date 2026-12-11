@@ -304,3 +304,19 @@ body.night .alert{background:#2a1f12;color:#f4efe3}
 .mk{width:22px;height:22px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px #0009;color:#fff;font:700 12px/18px system-ui,sans-serif;text-align:center;box-sizing:border-box}
 .mk-old{opacity:.55}
 .xhair{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:500;background:linear-gradient(#fff,#fff) center/2px 100% no-repeat,linear-gradient(#fff,#fff) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #000)}
+
+/* Bible */
+.scripture{font-family:Georgia,'Times New Roman',serif;line-height:1.6}
+.scripture .vs{cursor:pointer;border-radius:4px}
+.scripture sup{font-family:var(--sans,inherit);font-size:.6em;color:var(--muted);margin-right:2px;font-weight:700}
+.scripture .hl{background:color-mix(in srgb,var(--brass,#c9a24a) 30%,transparent)}
+.scripture .fav{text-decoration:underline;text-decoration-color:var(--brass,#c9a24a);text-decoration-thickness:2px;text-underline-offset:3px}
+.bkgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.bkgrid button{justify-content:flex-start;text-align:left;min-height:44px;font-size:15px}
+.chgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.chgrid button{min-height:48px;padding:0}
+.bkgrid .on,.chgrid .on{border-color:var(--brass,#c9a24a);background:var(--brassbg,rgba(201,162,74,.15))}
+.faith{margin:10px 0;padding:10px 12px;border-left:3px solid var(--brass,#c9a24a);background:var(--soft);border-radius:8px}
+.vref{display:inline;min-height:0;padding:0 2px;border:0;background:none;color:var(--green2,#2e6b4a);text-decoration:underline;font:inherit;font-weight:600;cursor:pointer}
+.nowrap{white-space:normal}
+mark{background:color-mix(in srgb,var(--brass,#c9a24a) 40%,transparent);color:inherit}

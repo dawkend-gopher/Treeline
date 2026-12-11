@@ -9,6 +9,7 @@ Screens.stand = { label:'In the stand',
     return `<div class="sitbox"><div class="small">Sitting for <b>${dur}</b>${s.standName?` at ${esc(s.standName)}`:''}</div>
       <div class="sitgrid">${btn('does','Doe')}${btn('bucks','Buck')}${btn('other','Other')}</div>
       <button class="ghost" data-sitmap style="width:100%;margin-top:10px">${ic('pin',16)} Mark where a deer was, on the map</button>
+      <a href="#bible" style="text-decoration:none"><button class="ghost" style="width:100%;margin-top:8px">${ic('book',16)} Read the Bible</button></a>
       <button class="pri" data-sitend style="width:100%;min-height:52px;margin-top:10px">End sit and save to journal</button>
       <button class="ghost tiny" data-sitcancel style="margin-top:6px;min-height:34px">Discard this sit</button></div>`; },
   // Forecast wind right now, with where your scent goes.
